@@ -1,0 +1,15 @@
+/* Anek Latin by Ek Type (SIL Open Font License). One variable file covers every weight. */
+@font-face {
+  font-family: 'Anek Latin Variable';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url(@fontsource-variable/anek-latin/files/anek-latin-latin-wght-normal.woff2) format('woff2');
+}
+/* Only the rupee sign, cut out of the 36 KB latin-ext file. */
+@font-face {
+  font-family: 'Anek Latin Variable';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url(./fonts/anek-rupee.woff2) format('woff2');
+  unicode-range: U+20B9;
+}

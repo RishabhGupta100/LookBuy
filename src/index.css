@@ -1,0 +1,196 @@
+@import 'tailwindcss';
+@import './fonts.css';
+
+@theme {
+  --font-sans: 'Anek Latin Variable', system-ui, sans-serif;
+
+  --color-ink: #1b1b18;
+  --color-ink-2: #5d5d56;
+  --color-ink-3: #8b8b83;
+  --color-line: #e6e6e1;
+  --color-soft: #f5f5f2;
+  --color-sun: #ffd02b;
+  --color-sun-deep: #e8b400;
+  --color-sun-soft: #fff4c9;
+  --color-ok: #1b7443;
+  --color-ok-soft: #e6f4eb;
+  --color-bad: #b2361f;
+  --color-bad-soft: #fcebe7;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.625rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 2.75rem;
+  --text-3xl--line-height: 2.875rem;
+
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+
+  --shadow-lift: 0 1px 2px rgb(27 27 24 / 0.04), 0 8px 24px rgb(27 27 24 / 0.08);
+
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Sampled from a real damped spring (damping ratio 0.7): ~4.6% overshoot, then settles. */
+  --ease-spring: linear(0, 0.098 5.6%, 0.306 11.1%, 0.531 16.7%, 0.726 22.2%, 0.87 27.8%, 0.965 33.3%, 1.018 38.9%, 1.042 44.4%, 1.046 50%, 1.04 55.6%, 1.02 66.7%, 1.005 77.8%, 0.999 88.9%, 1);
+}
+
+@layer base {
+  :root { --header-h: 72px; }
+  :root[data-compact] { --header-h: 56px; }
+  html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+  body {
+    @apply bg-white font-sans text-base text-ink antialiased;
+    min-height: 100svh;
+    overflow-x: clip;
+  }
+  h1, h2, h3 { @apply font-semibold; text-wrap: balance; letter-spacing: -0.015em; }
+  p { text-wrap: pretty; }
+  button, [role='button'], summary, select, label[for] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  ::selection { background: var(--color-sun); color: var(--color-ink); }
+}
+
+@layer components {
+  .wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 16px; }
+  @media (min-width: 768px) { .wrap { padding-inline: 32px; } }
+
+  /* Floating label field */
+  .field { position: relative; }
+  .field > :is(input, textarea, select) {
+    @apply w-full rounded-control border border-line bg-white text-ink;
+    height: 56px;
+    padding: 22px 16px 6px;
+    transition: border-color 0.18s, box-shadow 0.18s;
+  }
+  .field > textarea { height: auto; min-height: 136px; padding-top: 28px; resize: vertical; display: block; }
+  .field > select { appearance: none; padding-right: 40px; text-overflow: ellipsis; }
+  .field > :is(input, textarea, select):hover { border-color: var(--color-ink-3); }
+  .field > :is(input, textarea, select):focus {
+    outline: none;
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--color-ink);
+  }
+  .field > :is(input, textarea, select)[aria-invalid='true'] { border-color: var(--color-bad); }
+  .field > [aria-invalid='true']:focus { box-shadow: 0 0 0 1px var(--color-bad); }
+  .field > :disabled { @apply bg-soft text-ink-2; }
+  .field > label {
+    @apply pointer-events-none absolute text-ink-2;
+    left: 16px;
+    top: 16px;
+    max-width: calc(100% - 32px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    transform-origin: 0 0;
+    transition: transform 0.22s var(--ease-glide);
+  }
+  .field > :is(input, textarea):is(:focus, :not(:placeholder-shown)) ~ label,
+  .field > select ~ label { transform: translateY(-9px) scale(0.765); }
+  .field > textarea ~ label { background: #fff; }
+
+  /* Border light that follows the cursor. --mx/--my are set by trackSpotlight(). */
+  .spotlight { position: relative; }
+  .spotlight::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    padding: 2px;
+    border-radius: inherit;
+    background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), var(--spot, var(--color-sun-deep)), transparent 72%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 1;
+  }
+  @media (hover: hover) { .spotlight:hover::before { opacity: 1; } }
+
+  /* Dialog: spring bottom sheet on phones, centred panel from 640px up. */
+  .sheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 88svh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    color: inherit;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    /* fills the gap under the sheet while the spring overshoots */
+    box-shadow: 0 48px 0 #fff;
+    overflow: hidden;
+    translate: 0 105%;
+    transition: translate 0.28s cubic-bezier(0.4, 0, 1, 1), opacity 0.2s, scale 0.28s, overlay 0.28s allow-discrete, display 0.28s allow-discrete;
+  }
+  .sheet[open] {
+    display: flex;
+    flex-direction: column;
+    translate: 0 var(--drag, 0px);
+    transition: translate 0.62s var(--ease-spring), opacity 0.2s, scale 0.5s var(--ease-spring), overlay 0.62s allow-discrete, display 0.62s allow-discrete;
+  }
+  .sheet[data-dragging] { transition: none; }
+  @starting-style { .sheet[open] { translate: 0 105%; } }
+  .sheet::backdrop { background: rgb(27 27 24 / 0.45); opacity: 0; transition: opacity 0.28s, overlay 0.28s allow-discrete, display 0.28s allow-discrete; }
+  .sheet[open]::backdrop { opacity: 1; }
+  @starting-style { .sheet[open]::backdrop { opacity: 0; } }
+  @media (min-width: 640px) {
+    .sheet {
+      inset: 0;
+      margin: auto;
+      width: calc(100% - 48px);
+      max-width: var(--sheet-w, 480px);
+      height: fit-content;
+      border-radius: var(--radius-sheet);
+      box-shadow: 0 24px 64px rgb(27 27 24 / 0.2);
+      translate: 0 16px;
+      scale: 0.97;
+      opacity: 0;
+    }
+    .sheet[open] { translate: 0 0; scale: 1; opacity: 1; }
+    @starting-style { .sheet[open] { translate: 0 16px; scale: 0.97; opacity: 0; } }
+  }
+
+  .glide { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.36s var(--ease-glide); }
+  .glide[data-open='true'] { grid-template-rows: 1fr; }
+  .glide > div { overflow: hidden; visibility: hidden; opacity: 0; transition: opacity 0.24s, visibility 0.36s; }
+  .glide[data-open='true'] > div { visibility: visible; opacity: 1; }
+
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.5s, transform 0.6s var(--ease-glide); transition-delay: var(--delay, 0ms); }
+  .reveal[data-in] { opacity: 1; transform: none; }
+
+  .pop { animation: pop 0.5s var(--ease-spring); }
+  .skeleton { @apply rounded-control bg-soft; animation: breathe 1.4s ease-in-out infinite alternate; }
+
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
+}
+
+@keyframes pop { from { transform: scale(0.3); opacity: 0; } }
+@keyframes breathe { to { background-color: var(--color-line); } }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+}
+
+/* Browsers draw the clear button in blue. */
+input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) brightness(0); cursor: pointer; }
