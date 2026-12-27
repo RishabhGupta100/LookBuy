@@ -3,7 +3,7 @@ import { faq } from '../lib/faq'
 import { useMeta } from '../lib/hooks'
 import { useSection } from '../lib/section'
 import { useSite } from '../lib/useSite'
-
+/**comment for diploy*/
 export default function Help() {
   const section = useSection()
   const site = useSite()
