@@ -27,7 +27,7 @@ export const toggleIn = (csv, v) => {
   return [...s].join(',')
 }
 
-export default function Browse({ kind, heading, categories, filters, query, more, noun, sheetKeys, chips = [], placeholder, renderFilters, emptyAction }) {
+export default function Browse({ kind, heading, categories, filters, query, more, noun, sheetKeys, chips = [], placeholder, renderFilters, emptyAction, empty, extraActions }) {
   const { values, set, clear } = filters
   const [text, setText] = useState(values.q ?? '')
   const [open, setOpen] = useState(false)
@@ -52,6 +52,7 @@ export default function Browse({ kind, heading, categories, filters, query, more
               className="h-12 w-full rounded-control bg-soft pl-11 pr-11 transition-shadow placeholder:text-ink-2 focus:bg-white focus:shadow-[0_0_0_2px_var(--color-ink)] focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
             {text && <IconButton label="Clear search" className="absolute right-0.5 top-0.5" onClick={() => setText('')}><X size={18} /></IconButton>}
           </div>
+          {extraActions}
           <Button look="outline" className="max-md:w-12 max-md:!px-0" onClick={() => setOpen(true)} aria-label={`Filters${active ? `, ${active} on` : ''}`}>
             <SlidersHorizontal size={18} aria-hidden /><span className="max-md:hidden">Filters</span>
             <Count n={active} className="max-md:absolute max-md:-right-1.5 max-md:-top-1.5" />
@@ -82,9 +83,11 @@ export default function Browse({ kind, heading, categories, filters, query, more
           {chips.length > 1 && <button type="button" onClick={reset} className="h-9 px-2 text-sm font-medium underline underline-offset-4">Clear all</button>}
         </div>
         {isError ? <LoadError error={error} retry={refetch} /> : data && !data.length ? (
-          <Empty title={Object.keys(values).length ? `No ${noun}s match` : `No ${noun}s here yet`} action={Object.keys(values).length ? <Button look="outline" onClick={reset}>Clear filters</Button> : emptyAction}>
-            {Object.keys(values).length ? 'Try a wider price range or another category.' : 'Be the first to list one.'}
-          </Empty>
+          !Object.keys(values).length && empty ? empty : (
+            <Empty title={Object.keys(values).length ? `No ${noun}s match` : `No ${noun}s here yet`} action={Object.keys(values).length ? <Button look="outline" onClick={reset}>Clear filters</Button> : emptyAction}>
+              {Object.keys(values).length ? 'Try a wider price range or another category.' : 'Be the first to list one.'}
+            </Empty>
+          )
         ) : (
           <div ref={grid} className={cx('relative transition-opacity', GRID[kind], isFetching && data && 'opacity-80')} aria-busy={!data}>
             {data ? data.map((p, i) => <Reveal key={p.id} now={i < 4} data-flip={p.id}><ListingCard item={p} eager={i < 4} /></Reveal>) : <CardSkeletons space={kind === 'spaces'} />}

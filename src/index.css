@@ -172,6 +172,7 @@
   .reveal[data-in] { opacity: 1; transform: none; }
 
   .pop { animation: pop 0.5s var(--ease-spring); }
+  .menu-pop { transform-origin: top left; animation: menu-pop 0.24s var(--ease-spring); }
   .skeleton { @apply rounded-control bg-soft; animation: breathe 1.4s ease-in-out infinite alternate; }
 
   .no-bar { scrollbar-width: none; }
@@ -179,6 +180,7 @@
 }
 
 @keyframes pop { from { transform: scale(0.3); opacity: 0; } }
+@keyframes menu-pop { from { opacity: 0; transform: translateY(-6px) scale(0.96); } }
 @keyframes breathe { to { background-color: var(--color-line); } }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 

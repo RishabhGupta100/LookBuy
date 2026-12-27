@@ -1,7 +1,7 @@
-import { useEffect } from 'react'
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
-import { Bell, Check, Heart, MessageCircle, Plus, Search, TriangleAlert, UserRound, X } from 'lucide-react'
+import { ArrowLeftRight, Bell, Building2, Check, GraduationCap, Heart, MessageCircle, Plus, Search, TriangleAlert, UserRound, X } from 'lucide-react'
 import { IS_DEMO } from '../api/client'
 import { api } from '../api/endpoints'
 import { useCompactHeader } from '../lib/hooks'
@@ -23,6 +23,113 @@ const useCounts = (section) => {
   const { me } = useMe()
   const { data } = api.useCountsQuery(undefined, { skip: !me, pollingInterval: 60000, skipPollingIfUnfocused: true })
   return data?.[section] ?? {}
+}
+
+const SWITCH_ITEMS = [
+  { id: 'campus', name: 'Campus', note: 'Buy & sell at your university', Icon: GraduationCap, badge: 'bg-sun text-ink' },
+  { id: 'spaces', name: 'Spaces', note: 'Rent studios, rooms & pools', Icon: Building2, badge: 'bg-ink text-white' },
+]
+
+function SectionSwitcher({ section }) {
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef(null)
+  const triggerRef = useRef(null)
+  const navigate = useNavigate()
+  const dispatch = useDispatch()
+  const home = useSectionHome()
+  const { pathname } = useLocation()
+
+  useEffect(() => { setOpen(false) }, [pathname])
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e) => {
+      if (!wrapRef.current?.contains(e.target)) setOpen(false)
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const pick = (id) => {
+    setOpen(false)
+    if (id === section) return
+    dispatch(setSection(id))
+    navigate(home(id))
+  }
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Current section: ${SECTIONS[section].name}. Switch section`}
+        onClick={() => setOpen((v) => !v)}
+        className={cx(
+          'inline-flex h-9 items-center gap-1 rounded-control border px-2 text-sm font-medium transition-colors sm:h-10 sm:gap-1.5 sm:px-2.5 sm:text-base',
+          open ? 'border-ink bg-soft text-ink' : 'border-transparent text-ink-2 hover:border-line hover:bg-soft hover:text-ink',
+        )}
+      >
+        <span>{SECTIONS[section].name}</span>
+        <ArrowLeftRight size={15} strokeWidth={2.1} className={cx('shrink-0 text-ink-3 transition-colors', open && 'text-ink')} aria-hidden />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          aria-label="Switch section"
+          className="menu-pop fixed left-4 right-4 top-[calc(var(--header-h)+6px)] z-50 rounded-card border border-line bg-white p-1.5 shadow-lift sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-[276px]"
+        >
+          <div className="flex items-center gap-2 px-2.5 pb-1.5 pt-1 text-xs font-semibold text-ink-3">
+            <ArrowLeftRight size={13} aria-hidden />
+            <span>Switch section</span>
+          </div>
+          <div className="space-y-0.5">
+            {SWITCH_ITEMS.map(({ id, name, note, Icon, badge }) => {
+              const active = id === section
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={active}
+                  onClick={() => pick(id)}
+                  className={cx(
+                    'group flex w-full items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors',
+                    active ? 'bg-soft' : 'hover:bg-soft',
+                  )}
+                >
+                  <span className={cx('grid size-9 shrink-0 place-items-center rounded-[10px]', badge)} aria-hidden>
+                    <Icon size={18} strokeWidth={2.1} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold leading-tight text-ink">{name}</span>
+                    <span className="block truncate text-xs text-ink-2">{note}</span>
+                  </span>
+                  {active ? (
+                    <Check size={16} strokeWidth={2.6} className="shrink-0 text-ink" aria-hidden />
+                  ) : (
+                    <ArrowLeftRight size={15} className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }
 
 function Header() {
@@ -48,8 +155,13 @@ function Header() {
   return (
     <header className="pointer-events-none sticky top-0 z-30 h-18">
       <div className="pointer-events-auto border-b border-line bg-white transition-[height] duration-300 ease-glide" style={{ height: 'var(--header-h)' }}>
-        <div className="wrap flex h-full items-center gap-4 md:gap-10">
-          <Link to={section ? home(section) : '/'} aria-label={section ? `LookBuy ${s.name} home` : 'LookBuy home'} className="flex h-11 items-center gap-2 rounded-md"><Logo look={section === 'spaces' ? 0.7 : section === 'campus' ? -0.7 : 0.35} />{section && <span className="text-lg text-ink-2">{s.name}</span>}</Link>
+        <div className="wrap flex h-full items-center gap-2 sm:gap-4 md:gap-10">
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <Link to={section ? home(section) : '/'} aria-label={section ? `LookBuy ${s.name} home` : 'LookBuy home'} className="flex h-11 items-center rounded-md">
+              <Logo alive look={section === 'spaces' ? 0.7 : section === 'campus' ? -0.7 : 0.35} className="text-[1.375rem] sm:text-[1.625rem]" />
+            </Link>
+            {section && <SectionSwitcher section={section} />}
+          </div>
           <Tabs label="Main" items={items} value={at} className="h-full max-md:hidden" itemClass="!h-full" />
           <div className="ml-auto flex items-center gap-1">
             {admin && <Button look="quiet" size="sm" to="/admin" className="md:hidden">Admin</Button>}

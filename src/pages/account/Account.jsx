@@ -171,7 +171,7 @@ function DeleteAccount() {
   )
 }
 
-function Profile({ me, section }) {
+function Profile({ me, section, counts }) {
   const [save, { isLoading }] = api.useUpdateMeMutation()
   const [f, setF] = useState({ name: me.name, phone: me.phone, university: me.university })
   const act = useAct()
@@ -218,7 +218,7 @@ export default function Account() {
     <div className="wrap max-w-5xl pt-8 md:pt-14">
       <h1 className="text-2xl md:text-3xl">{me.name}</h1>
       <Tabs label="Account" items={items.map((i) => ({ ...i, to: `/account/${i.value}` }))} value={tab} className="mt-5 border-b border-line" />
-      {tab === 'bookings' ? <Bookings key="mine" /> : tab === 'requests' ? <Bookings key="host" host /> : tab === 'wallet' ? <Wallet /> : tab === 'profile' ? <Profile me={me} section={section} /> : <Listings key={section} kind={SECTIONS[section].kind} />}
+      {tab === 'bookings' ? <Bookings key="mine" /> : tab === 'requests' ? <Bookings key="host" host /> : tab === 'wallet' ? <Wallet /> : tab === 'profile' ? <Profile me={me} section={section} counts={counts} /> : <Listings key={section} kind={SECTIONS[section].kind} />}
     </div>
   )
 }

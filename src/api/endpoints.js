@@ -37,6 +37,8 @@ export const api = createApi({
     // Universities
     universities: b.query({ query: list('/universities'), providesTags: ['Universities', 'Products'] }),
     university: b.query({ query: (id) => `/universities/${id}`, providesTags: ['Universities'] }),
+    nearbyUniversities: b.query({ query: (id) => `/universities/${id}/nearby`, providesTags: ['Universities', 'Products'] }),
+    subscribeCampusAlert: b.mutation({ query: ({ id, email }) => ({ url: `/universities/${id}/alerts`, method: 'POST', body: email ? { email } : {} }) }),
 
     // Campus marketplace
     products: b.query({ query: list('/products'), providesTags: ['Products'] }),

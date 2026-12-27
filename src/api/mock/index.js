@@ -117,6 +117,10 @@ function browse(kind, q, me) {
   if (q.ids !== undefined) { const ids = String(q.ids).split(','); r = r.filter((l) => ids.includes(l.id)) }
   if (q.university) r = r.filter((l) => l.university === q.university)
   if (q.city) r = r.filter((l) => l.city === q.city)
+  if (q.near) {
+    const terms = String(q.near).split(',').map((t) => t.trim().toLowerCase()).filter((t) => t.length >= 2)
+    if (terms.length) r = r.filter((l) => terms.some((t) => has(`${l.city ?? ''} ${l.area ?? ''}`, t)))
+  }
   if (q.category) r = r.filter((l) => l.category === q.category)
   if (q.condition) r = r.filter((l) => q.condition.split(',').includes(l.condition))
   if (q.amenities) r = r.filter((l) => q.amenities.split(',').every((a) => l.amenities.includes(a)))
@@ -284,6 +288,29 @@ const routes = [
   ['GET', '/admin/payments', (c) => { S(c); return { test: false, balance: 0, held: 0, withdrawals: [], problems: [], recent: [] } }],
 
   ['GET', '/universities', (c) => uniSearch(c.q)],
+  ['GET', '/universities/([^/]+)/nearby', (c) => {
+    const u = db.universities.find((x) => x.id === c.p[0] && x.active)
+    need(u, 404, "We can't find that university.")
+    const city = (u.city ?? '').toLowerCase()
+    const state = (u.state ?? '').toLowerCase()
+    const rows = db.universities.filter((x) => x.active && x.id !== u.id).map((x) => {
+      const n = uniView(x).listings
+      if (!n) return null
+      const scope = city && (x.city ?? '').toLowerCase() === city ? 'city' : state && (x.state ?? '').toLowerCase() === state ? 'state' : 'popular'
+      const rank = scope === 'city' ? 2 : scope === 'state' ? 1 : 0
+      return { ...uniView(x), scope, rank }
+    }).filter(Boolean).sort((a, b) => b.rank - a.rank || b.listings - a.listings || a.name.localeCompare(b.name)).slice(0, 6)
+    return { items: rows.map(({ rank, ...item }) => item) }
+  }],
+  ['POST', '/universities/([^/]+)/alerts', (c) => {
+    const u = db.universities.find((x) => x.id === c.p[0] && x.active)
+    need(u, 404, "We can't find that university.")
+    const email = (c.me?.email ?? c.body?.email ?? '').trim().toLowerCase()
+    need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 422, 'Enter a valid email address.')
+    db.alerts ??= []
+    if (!db.alerts.some((a) => a.university === u.id && a.email === email)) db.alerts.push({ university: u.id, email, user: c.me?.id ?? null })
+    return { ok: true, email }
+  }],
   ['GET', '/universities/([^/]+)', (c) => { const u = db.universities.find((x) => x.id === c.p[0] && x.active); need(u, 404, "We can't find that university."); return uniView(u) }],
 
   ['GET', '/me/counts', (c) => {
