@@ -1,9 +1,9 @@
 // MedShelf's own reading agent. Runs right in the user's browser — needs no API key and zero server RAM.
-import { readText, warmupAgent } from './reader.js';
+import { readText, releaseWorker, warmupAgent } from './reader.js';
 import { findName, namesMatch, parsePack } from './parse.js';
 
 export const AGENT = 'medshelf-agent';
-export { warmupAgent };
+export { releaseWorker, warmupAgent };
 
 const DATE_AREA = /exp|mf[gd]|manufactur|pkd|use\s*by|batch|b\.?\s*no|\d{1,2}[/.-](?:20)?\d{2}(?!\d)/i;
 
@@ -54,6 +54,10 @@ export function evaluateSeen(seen) {
 /** Reads photos of one medicine right on this device. Returns both `seen` lines (for server verification) and parsed result. */
 export async function runAgent(photos, read = readText) {
   const seen = [];
-  for (const photo of photos) seen.push(await look(photo, read));
-  return { ...evaluateSeen(seen), seen };
+  try {
+    for (const photo of photos) seen.push(await look(photo, read));
+    return { ...evaluateSeen(seen), seen };
+  } finally {
+    if (read === readText) releaseWorker();
+  }
 }

@@ -5,7 +5,7 @@ import MedicineForm, { unitFor } from '../components/MedicineForm.jsx';
 import SavedMedicine from '../components/SavedMedicine.jsx';
 import { Button, Notice, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
-import { runAgent, warmupAgent } from '../agent/index.js';
+import { releaseWorker, runAgent, warmupAgent } from '../agent/index.js';
 import { api, post } from '../lib/api.js';
 import { useTitle } from '../lib/hooks.js';
 import { shrinkPhoto } from '../lib/photos.js';
@@ -54,6 +54,7 @@ export default function AddMedicine() {
     warmupAgent();
     return () => {
       request.current?.abort();
+      releaseWorker();
       urls.current.forEach((url) => URL.revokeObjectURL(url));
       urls.current.clear();
     };
@@ -223,7 +224,7 @@ export default function AddMedicine() {
           </ul>
           <div className="row wrap">
             <Button busy={reading} onClick={read}>{reading ? 'Reading the pack' : 'Read this medicine'}</Button>
-            {reading && <Button variant="quiet" onClick={() => { request.current?.abort(); setStage('capture'); }}>Cancel</Button>}
+            {reading && <Button variant="quiet" onClick={() => { request.current?.abort(); releaseWorker(); setStage('capture'); }}>Cancel</Button>}
           </div>
           <p className="sr-only" role="status">{reading ? 'Reading the pack' : ''}</p>
         </div>
