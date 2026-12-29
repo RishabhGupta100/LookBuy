@@ -81,8 +81,8 @@ export default function MedicineForm({ initial, confirm, defaultDays, submitLabe
       <Field label="Medicine name" maxLength={120} autoComplete="off" {...bind('name')} />
       <div className={`expiry-block ${confirmed ? '' : 'unsure'}`}>
         <div className="form-grid dates">
-          <DateField label="Expiry date" {...bind('expiryDate')} />
           <DateField label="Manufacturing date (optional)" {...bind('manufactureDate')} />
+          <DateField label="Expiry date" {...bind('expiryDate')} />
         </div>
         {confirm && (
           <div className="confirm">

@@ -38,8 +38,8 @@ export default function MedicineSheet({ medicine, defaultDays, onChange, onRemov
   };
   const path = `/medicines/${medicine.id}`;
   const facts = [
-    ['Expiry', packDate(medicine.expiryDate, medicine.expiryPrecision)],
     ['Manufactured', packDate(medicine.manufactureDate, medicine.manufacturePrecision)],
+    ['Expiry', packDate(medicine.expiryDate, medicine.expiryPrecision)],
     ['In stock', finished ? 'None' : quantityText(medicine)],
     ['Batch', medicine.batchNo],
     ['Kept in', medicine.location],

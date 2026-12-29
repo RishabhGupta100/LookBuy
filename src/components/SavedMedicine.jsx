@@ -61,8 +61,8 @@ export default function SavedMedicine({ medicine: saved, defaultDays, headingRef
     );
   }
   const facts = [
-    ['Expiry', packDate(medicine.expiryDate, medicine.expiryPrecision)],
     ['Manufactured', packDate(medicine.manufactureDate, medicine.manufacturePrecision) || 'Not found'],
+    ['Expiry', packDate(medicine.expiryDate, medicine.expiryPrecision)],
     ['Batch', medicine.batchNo || 'Not found'],
     ['MRP', medicine.mrp != null && `₹${medicine.mrp.toLocaleString('en-IN', { minimumFractionDigits: medicine.mrp % 1 ? 2 : 0 })}`],
     ['Manufacturer', medicine.manufacturer],
