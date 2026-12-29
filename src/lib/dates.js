@@ -47,3 +47,23 @@ export function timeAgo(value) {
   return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value));
 }
 export const dateTime = (value) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+
+export function isRealDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const ms = Date.parse(`${iso}T00:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === iso;
+}
+
+/**
+ * Accepts 'YYYY-MM' or 'YYYY-MM-DD'. A strip that prints only month and year can be used until the
+ * last day of that month, so an expiry month resolves to its last day and a manufacturing month to its first.
+ */
+export function resolvePrintedDate(value, edge) {
+  if (!value) return null;
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) {
+    const [year, month] = value.split('-').map(Number);
+    const day = edge === 'end' ? new Date(Date.UTC(year, month, 0)).getUTCDate() : 1;
+    return { date: `${value}-${String(day).padStart(2, '0')}`, precision: 'month' };
+  }
+  return isRealDate(value) ? { date: value, precision: 'day' } : null;
+}
