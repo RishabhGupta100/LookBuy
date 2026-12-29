@@ -1,5 +1,5 @@
 /* Public front page */
-.wrap { width: 100%; max-width: calc(var(--page) + 48px); margin: 0 auto; padding: 0 24px; }
+.landing-wrap { width: 100%; max-width: calc(var(--page) + 48px); margin: 0 auto; padding: 0 24px; }
 .landing-nav { display: flex; gap: 4px; }
 .landing-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--muted); font-weight: 550; text-decoration: none; white-space: nowrap; }
 .landing-nav a:hover { color: var(--ink); }
@@ -82,7 +82,7 @@ main h2[id] { scroll-margin-top: 104px; }
 .privacy ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; margin-top: 32px; }
 .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; padding: 0 0 112px; }
 .closing { background: var(--brand-deep); color: #fff; }
-.closing .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; padding-top: 64px; padding-bottom: 64px; }
+.closing .landing-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; padding-top: 64px; padding-bottom: 64px; }
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 16px 40px; flex-wrap: wrap; max-width: min(var(--page), 100% - 48px); margin: 0 auto; padding: 32px 0 48px; }
 
 @media (min-width: 961px) and (max-width: 1200px) {
@@ -97,7 +97,7 @@ main h2[id] { scroll-margin-top: 104px; }
   .demo-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 422px; }
 }
 @media (max-width: 720px) {
-  .wrap { padding: 0 16px; }
+  .landing-wrap { padding: 0 16px; }
   .hero-text p { font-size: 17px; margin: 16px 0 24px; }
   .hero-grid { padding-top: 36px; padding-bottom: 48px; }
   .steps, .who, .privacy { padding: 64px 0; }

@@ -59,7 +59,7 @@ export default function Overview() {
   const stats = [
     ['Users', users.total, `${number(users.active)} active and ${number(users.new)} new in 30 days`],
     ['Medicines in stock', medicines.total, `${number(medicines.expiring)} expire within 30 days, ${number(medicines.expired)} already expired`],
-    ['AI scans, 30 days', scans.total, scans.total ? `${number(scans.failed)} failed, ${read ? Math.round((scans.unclear / read) * 100) : 0}% had an unclear date` : 'No scans yet'],
+    ['Photo scans, 30 days', scans.total, scans.total ? `${number(scans.failed)} failed, ${read ? Math.round((scans.unclear / read) * 100) : 0}% had an unclear date` : 'No scans yet'],
     ['Reminder emails, 30 days', emails.sent, `${number(emails.failed)} failed`],
   ];
   return (

@@ -73,6 +73,8 @@ button.med-card:active { background: #fbfcfc; }
 .confirm > div { display: grid; gap: 8px; justify-items: start; flex: 1; min-width: 210px; }
 .unsure .date-parts { background: #fff; }
 
+.saved-line { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--safe); }
+
 /* Reminders and settings */
 .inbox { padding: 4px 0; }
 .inbox li + li { border-top: 1px solid var(--line); }

@@ -2,6 +2,7 @@ import { Camera, ImagePlus, ScanLine, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router';
 import MedicineForm, { unitFor } from '../components/MedicineForm.jsx';
+import SavedMedicine from '../components/SavedMedicine.jsx';
 import { Button, Notice, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { api, post } from '../lib/api.js';
@@ -83,7 +84,8 @@ export default function AddMedicine() {
       let crop = null;
       if (fields?.expiryBox) crop = await cropExpiry(photos[fields.expiryPhoto].url, fields.expiryBox).catch(() => null);
       setScan({ ...result, crop });
-      setStage('form');
+      if (result.status === 'saved') refreshInbox();
+      setStage(result.status === 'saved' ? 'saved' : 'form');
       window.scrollTo(0, 0);
       requestAnimationFrame(() => heading.current?.focus());
     } catch (failure) {
@@ -116,6 +118,24 @@ export default function AddMedicine() {
       <input ref={files} type="file" accept="image/*" multiple hidden onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} />
     </>
   );
+
+  if (stage === 'saved') {
+    return (
+      <main className="page">
+        <div className="review">
+          <div className="review-photos">{photos.map(({ url }, i) => <img key={url} src={url} alt={`Your photo ${i + 1}`} />)}</div>
+          <SavedMedicine
+            key={scan.medicine.id}
+            medicine={scan.medicine}
+            defaultDays={user.reminders.daysBefore}
+            headingRef={heading}
+            onDone={(action) => { refreshInbox(); if (action === 'another') reset(); else navigate('/app'); }}
+            onRemoved={() => { refreshInbox(); reset(); }}
+          />
+        </div>
+      </main>
+    );
+  }
 
   if (stage === 'form') {
     const fields = scan?.fields;

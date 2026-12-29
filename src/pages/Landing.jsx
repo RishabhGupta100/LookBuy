@@ -23,7 +23,7 @@ const EXAMPLE_EXPIRY = 120;
 
 const STEPS = [
   [Camera, 'Photograph the pack', 'A strip, box or vial, up to 3 photos. Add the back if the dates are there.'],
-  [Hash, 'Add how many you have', 'The name, batch and dates are filled in for you. Add the quantity and, if you like, where it is kept.'],
+  [Hash, 'Add how many you have', 'The name, batch and dates are read and saved for you. Add the quantity and, if you like, where it is kept.'],
   [BellRing, 'Get reminded in time', 'In the app and by email, 7 days before expiry unless you choose otherwise.'],
 ];
 const PLACES = [
@@ -33,7 +33,7 @@ const PLACES = [
   ['Homes', 'Keep the family medicine box in order, including the strip someone opened last year and put back.'],
 ];
 const PRIVACY = [
-  ['Your photos stay in your account', 'Other MedShelf users cannot open them. Photos are sent to an AI service only to read the pack.'],
+  ['Your photos stay in your account', 'Other MedShelf users cannot open them. Our own reader looks at the pack, and an outside AI service may help only when it is unsure.'],
   ['No patient records', 'MedShelf keeps medicines, quantities and dates. It never asks who a medicine is for.'],
   ['Delete everything, any time', 'Deleting your account removes your medicines, photos and reminders for good.'],
 ];
@@ -187,7 +187,7 @@ export default function Landing() {
       </header>
       <main ref={page}>
         <section className="hero">
-          <div className="wrap hero-grid">
+          <div className="landing-wrap hero-grid">
             <div className="hero-text">
               <h1>Know what expires before it does</h1>
               <p>Photograph a medicine pack. MedShelf reads the name and dates, keeps your shelf in order, and reminds you in time to use or return it.</p>
@@ -199,7 +199,7 @@ export default function Landing() {
             <ScanDemo {...scan} />
           </div>
         </section>
-        <div className="wrap">
+        <div className="landing-wrap">
           <section className="steps" aria-labelledby="how">
             <h2 id="how">From pack to reminder in three steps</h2>
             <ol>
@@ -217,7 +217,7 @@ export default function Landing() {
           <ReminderDemo iso={iso} />
         </div>
         <section className="who" aria-labelledby="who">
-          <div className="wrap">
+          <div className="landing-wrap">
             <h2 id="who">For any shelf with medicine on it</h2>
             <dl>
               {PLACES.map(([place, text], i) => (
@@ -229,7 +229,7 @@ export default function Landing() {
             </dl>
           </div>
         </section>
-        <div className="wrap">
+        <div className="landing-wrap">
           <section className="privacy" aria-labelledby="privacy">
             <h2 id="privacy">Your stock is your business</h2>
             <ul>
@@ -247,7 +247,7 @@ export default function Landing() {
           </section>
         </div>
         <section className="closing">
-          <div className="wrap">
+          <div className="landing-wrap">
             <h2>Start with the medicine nearest to you</h2>
             <Link className="btn btn-light btn-large" to={start}><Camera size={20} /> {startLabel}</Link>
           </div>

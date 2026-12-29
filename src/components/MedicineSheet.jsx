@@ -6,7 +6,7 @@ import { quantityText } from './MedicineCard.jsx';
 import MedicineForm, { FORMS } from './MedicineForm.jsx';
 import { Button, Sheet, useToast } from './ui.jsx';
 
-const toForm = (medicine) => ({
+export const toForm = (medicine) => ({
   ...Object.fromEntries(['name', 'composition', 'form', 'manufacturer', 'batchNo', 'unit', 'supplier', 'location', 'notes'].map((key) => [key, medicine[key]])),
   quantity: medicine.quantity || '',
   mrp: medicine.mrp ?? '',
@@ -44,7 +44,7 @@ export default function MedicineSheet({ medicine, defaultDays, onChange, onRemov
     ['Batch', medicine.batchNo],
     ['Kept in', medicine.location],
     ['Type', FORMS.find(([id]) => id === medicine.form)?.[1]],
-    ['MRP', medicine.mrp != null && `₹${medicine.mrp.toLocaleString('en-IN')}`],
+    ['MRP', medicine.mrp != null && `₹${medicine.mrp.toLocaleString('en-IN', { minimumFractionDigits: medicine.mrp % 1 ? 2 : 0 })}`],
     ['Manufacturer', medicine.manufacturer],
     ['Supplier', medicine.supplier],
     ['Composition', medicine.composition],
@@ -104,7 +104,7 @@ export default function MedicineSheet({ medicine, defaultDays, onChange, onRemov
                 <Button variant="quiet" busy={busy === 'finish'} disabled={Boolean(busy)} onClick={() => act('finish', () => post(`${path}/finish`), 'Moved to Finished')}>{expired ? 'Discarded all' : 'None left'}</Button>
               </div>
             )}
-            <dl className="facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="num">{value}</dd></div>)}</dl>
+            <dl className="facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
             {medicine.snoozedUntil && !finished && !expired && <p className="small muted">Reminders are paused until {fullDate(medicine.snoozedUntil)}.</p>}
             <div className="row wrap sheet-actions">
               <Button variant="plain" onClick={() => setMode('edit')}><Pencil size={17} /> {finished ? 'Edit or restock' : 'Edit'}</Button>
