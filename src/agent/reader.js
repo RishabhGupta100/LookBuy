@@ -1,6 +1,6 @@
 // Browser Web Worker wrapper for MedShelf's OCR agent.
-const TIMEOUT = 90_000;
-const JOBS_PER_THREAD = 60;
+const TIMEOUT = 120_000;
+const JOBS_PER_THREAD = 30;
 let worker = null;
 let nextId = 0;
 let jobs = 0;

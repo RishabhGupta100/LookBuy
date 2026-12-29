@@ -5,8 +5,8 @@ import { splitIntoLineImages } from '@gutenye/ocr-common/splitIntoLineImages';
 import * as ort from 'onnxruntime-web/wasm';
 import { inReadingOrder } from './layout.js';
 
-const LONG_SIDE = 1280;
-const MAX_ZOOM = 3;
+const LONG_SIDE = 960;
+const MAX_ZOOM = 2.5;
 const IS_TEXT = 0.3;
 const FIND = { mean: [0.406, 0.456, 0.485], std: [0.225, 0.224, 0.229] };
 const READ = { mean: [0.5, 0.5, 0.5], std: [0.5, 0.5, 0.5] };
@@ -29,19 +29,30 @@ registerBackend({ ImageRaw: Cut });
 let readyPromise = null;
 function loadModels() {
   if (!readyPromise) {
-    const opts = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
-    readyPromise = Promise.all([
-      ort.InferenceSession.create('/models/ch_PP-OCRv4_det_infer.onnx', opts),
-      ort.InferenceSession.create('/models/ch_PP-OCRv4_rec_infer.onnx', opts),
-      fetch('/models/ppocr_keys_v1.txt').then((res) => {
-        if (!res.ok) throw new Error('Could not load OCR dictionary.');
-        return res.text();
-      }),
-    ]).then(([finder, reader, dict]) => ({
-      finder,
-      reader,
-      letters: [...dict.split('\n'), ' '],
-    }));
+    // Low-memory settings + sequential loading prevent WASM std::bad_alloc on mobile browsers.
+    const opts = {
+      executionProviders: ['wasm'],
+      graphOptimizationLevel: 'basic',
+      enableCpuMemArena: false,
+      enableMemPattern: false,
+    };
+    readyPromise = (async () => {
+      const detRes = await fetch('/models/ch_PP-OCRv4_det_infer.onnx');
+      if (!detRes.ok) throw new Error('Could not load detection model.');
+      const finder = await ort.InferenceSession.create(new Uint8Array(await detRes.arrayBuffer()), opts);
+
+      const recRes = await fetch('/models/ch_PP-OCRv4_rec_infer.onnx');
+      if (!recRes.ok) throw new Error('Could not load recognition model.');
+      const reader = await ort.InferenceSession.create(new Uint8Array(await recRes.arrayBuffer()), opts);
+
+      const dictRes = await fetch('/models/ppocr_keys_v1.txt');
+      if (!dictRes.ok) throw new Error('Could not load OCR dictionary.');
+      const letters = [...(await dictRes.text()).split('\n'), ' '];
+      return { finder, reader, letters };
+    })().catch((error) => {
+      readyPromise = null;
+      throw error;
+    });
   }
   return readyPromise;
 }
@@ -106,8 +117,16 @@ async function run(session, { data, width, height }, { mean, std }) {
       input[c * size + i] = (data[p + 2 - c] / 255 - mean[c]) / std[c];
     }
   }
-  const output = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, height, width]) });
-  return output[session.outputNames[0]];
+  const tensor = new ort.Tensor('float32', input, [1, 3, height, width]);
+  try {
+    const output = await session.run({ [session.inputNames[0]]: tensor });
+    const out = output[session.outputNames[0]];
+    const copy = { data: new Float32Array(out.data), dims: out.dims };
+    out.dispose?.();
+    return copy;
+  } finally {
+    tensor.dispose?.();
+  }
 }
 
 async function readCut(reader, letters, cut, turn) {
