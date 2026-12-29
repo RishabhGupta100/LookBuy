@@ -5,8 +5,9 @@ import { splitIntoLineImages } from '@gutenye/ocr-common/splitIntoLineImages';
 import * as ort from 'onnxruntime-web/wasm';
 import { inReadingOrder } from './layout.js';
 
-const LONG_SIDE = 960;
-const MAX_ZOOM = 2.5;
+const LOW_MEM = (self.navigator?.deviceMemory ?? 8) <= 3;
+const LONG_SIDE = LOW_MEM ? 640 : 960;
+const MAX_ZOOM = LOW_MEM ? 2 : 2.5;
 const IS_TEXT = 0.3;
 const FIND = { mean: [0.406, 0.456, 0.485], std: [0.225, 0.224, 0.229] };
 const READ = { mean: [0.5, 0.5, 0.5], std: [0.5, 0.5, 0.5] };
@@ -26,35 +27,43 @@ class Cut {
 }
 registerBackend({ ImageRaw: Cut });
 
-let readyPromise = null;
-function loadModels() {
-  if (!readyPromise) {
-    // Low-memory settings + sequential loading prevent WASM std::bad_alloc on mobile browsers.
-    const opts = {
-      executionProviders: ['wasm'],
-      graphOptimizationLevel: 'basic',
-      enableCpuMemArena: false,
-      enableMemPattern: false,
-    };
-    readyPromise = (async () => {
-      const detRes = await fetch('/models/ch_PP-OCRv4_det_infer.onnx');
-      if (!detRes.ok) throw new Error('Could not load detection model.');
-      const finder = await ort.InferenceSession.create(new Uint8Array(await detRes.arrayBuffer()), opts);
+// Low-memory settings prevent WASM std::bad_alloc on budget mobile browsers.
+const SESSION_OPTS = {
+  executionProviders: ['wasm'],
+  graphOptimizationLevel: 'basic',
+  enableCpuMemArena: false,
+  enableMemPattern: false,
+};
 
-      const recRes = await fetch('/models/ch_PP-OCRv4_rec_infer.onnx');
-      if (!recRes.ok) throw new Error('Could not load recognition model.');
-      const reader = await ort.InferenceSession.create(new Uint8Array(await recRes.arrayBuffer()), opts);
+async function createSession(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Could not load model: ${url}`);
+  return ort.InferenceSession.create(new Uint8Array(await res.arrayBuffer()), SESSION_OPTS);
+}
 
-      const dictRes = await fetch('/models/ppocr_keys_v1.txt');
-      if (!dictRes.ok) throw new Error('Could not load OCR dictionary.');
-      const letters = [...(await dictRes.text()).split('\n'), ' '];
-      return { finder, reader, letters };
-    })().catch((error) => {
-      readyPromise = null;
+let dictPromise = null;
+function loadLetters() {
+  if (!dictPromise) {
+    dictPromise = fetch('/models/ppocr_keys_v1.txt').then(async (res) => {
+      if (!res.ok) throw new Error('Could not load OCR dictionary.');
+      return [...(await res.text()).split('\n'), ' '];
+    }).catch((error) => {
+      dictPromise = null;
       throw error;
     });
   }
-  return readyPromise;
+  return dictPromise;
+}
+
+let finderCache = null;
+let readerCache = null;
+async function getFinder() {
+  if (!finderCache) finderCache = createSession('/models/ch_PP-OCRv4_det_infer.onnx');
+  return finderCache;
+}
+async function getReader() {
+  if (!readerCache) readerCache = createSession('/models/ch_PP-OCRv4_rec_infer.onnx');
+  return readerCache;
 }
 
 /** Grayscale + percentile contrast stretch + mild sharpen (mirrors sharp's enhance step). */
@@ -165,7 +174,7 @@ async function readCut(reader, letters, cut, turn) {
 
 /** area: the part of the photo to look at, { left, right, top, bottom } from 0 to 1. */
 async function read({ photo, area = { left: 0, right: 1, top: 0, bottom: 1 }, enhance }) {
-  const { finder, reader, letters } = await loadModels();
+  const letters = await loadLetters();
   const bitmap = await createImageBitmap(photo, { imageOrientation: 'from-image' });
   const full = { width: bitmap.width, height: bitmap.height };
   const left = Math.floor(area.left * full.width);
@@ -191,7 +200,15 @@ async function read({ photo, area = { left: 0, right: 1, top: 0, bottom: 1 }, en
   const data = imgData.data;
   if (enhance) enhanceRgba(data, width, height);
 
-  const { data: odds } = await run(finder, { data, width, height }, FIND);
+  // On low-memory phones (<=3 GB), release detection session before loading recognition so both never share RAM.
+  const finder = LOW_MEM ? await createSession('/models/ch_PP-OCRv4_det_infer.onnx') : await getFinder();
+  let odds;
+  try {
+    ({ data: odds } = await run(finder, { data, width, height }, FIND));
+  } finally {
+    if (LOW_MEM) await finder.release?.();
+  }
+
   const mask = new Uint8Array(width * height * 4);
   for (let i = 0; i < width * height; i += 1) {
     const v = odds[i] > IS_TEXT ? 255 : 0;
@@ -204,12 +221,17 @@ async function read({ photo, area = { left: 0, right: 1, top: 0, bottom: 1 }, en
   const sourceBytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   const cuts = await splitIntoLineImages({ data: mask, width, height }, { data: sourceBytes, width, height });
 
+  const reader = LOW_MEM ? await createSession('/models/ch_PP-OCRv4_rec_infer.onnx') : await getReader();
   const found = [];
-  for (const { image: cut, box } of cuts) {
-    const [side, topEdge] = [[box[3][0] - box[0][0], box[3][1] - box[0][1]], [box[1][0] - box[0][0], box[1][1] - box[0][1]]];
-    // The library lays upright boxes on their side when it cuts them out, so their text runs along the side.
-    const along = Math.hypot(...side) >= 1.5 * Math.hypot(...topEdge) ? side : topEdge;
-    found.push({ points: box, along, ways: [await readCut(reader, letters, cut, 0), await readCut(reader, letters, cut, 180)] });
+  try {
+    for (const { image: cut, box } of cuts) {
+      const [side, topEdge] = [[box[3][0] - box[0][0], box[3][1] - box[0][1]], [box[1][0] - box[0][0], box[1][1] - box[0][1]]];
+      // The library lays upright boxes on their side when it cuts them out, so their text runs along the side.
+      const along = Math.hypot(...side) >= 1.5 * Math.hypot(...topEdge) ? side : topEdge;
+      found.push({ points: box, along, ways: [await readCut(reader, letters, cut, 0), await readCut(reader, letters, cut, 180)] });
+    }
+  } finally {
+    if (LOW_MEM) await reader.release?.();
   }
   return inReadingOrder(found, { height }).map((line) => ({
     ...line,
@@ -224,11 +246,6 @@ async function read({ photo, area = { left: 0, right: 1, top: 0, bottom: 1 }, en
 
 self.onmessage = async ({ data: { id, ...job } }) => {
   try {
-    if (job.warmup) {
-      await loadModels();
-      self.postMessage({ id, lines: [] });
-      return;
-    }
     self.postMessage({ id, lines: await read(job) });
   } catch (error) {
     self.postMessage({ id, error: error?.message || String(error) });
