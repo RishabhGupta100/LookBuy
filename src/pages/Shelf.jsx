@@ -60,7 +60,7 @@ export default function Shelf() {
         <div className="empty panel">
           <h1>Your shelf is empty</h1>
           <p>Photograph a strip, box or vial. We read the name and dates, you add how many you have.</p>
-          <Link to="/app/add" className="btn btn-primary"><Camera size={18} /> Add your first medicine</Link>
+          <Link to="/add" className="btn btn-primary"><Camera size={18} /> Add your first medicine</Link>
         </div>
       </main>
     );

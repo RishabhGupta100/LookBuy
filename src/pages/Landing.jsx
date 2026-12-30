@@ -1,6 +1,6 @@
-import { BellRing, Camera, CircleAlert, Hash, Mail } from 'lucide-react';
+import { BellRing, Camera, CircleAlert, Hash, LayoutGrid, LogOut, Mail, Plus, Settings as SettingsIcon, User } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import Blister from '../components/Blister.jsx';
 import MedicineCard from '../components/MedicineCard.jsx';
 import ScanDemo from '../components/ScanDemo.jsx';
@@ -14,7 +14,7 @@ const EXAMPLES = [
   ['Cetirizine 10', -4, 3, 'strips', 'Cabinet B'],
   ['Tetanus vaccine', 5, 6, 'vials', 'Fridge, top shelf'],
   ['Lidocaine 2%', 24, 12, 'vials', 'Cabinet A'],
-  ['Amoxicillin 500', 71, 18, 'strips', 'Cabinet B'],
+  ['Amoxicillin 500', 45, 18, 'strips', 'Cabinet B'],
   ['Paracetamol 650', 204, 40, 'strips', 'Cabinet B'],
   ['Insulin glargine', 262, 5, 'boxes', 'Fridge, door'],
 ];
@@ -28,7 +28,7 @@ const STEPS = [
 ];
 const PLACES = [
   ['Clinics and dental practices', 'Vaccines, anaesthetics and fillers cost a lot and are easy to forget at the back of a fridge. See which vial to use first.'],
-  ['Medicine shops', 'Spot stock that is 60 to 90 days from expiry, while there may still be time to return it to the supplier.'],
+  ['Medicine shops', 'Spot stock that is 30 to 60 days from expiry, while there may still be time to return it to the supplier.'],
   ['Nursing homes and labs', 'Record the batch and the cabinet, fridge or room for every item, then search for it when you need it.'],
   ['Homes', 'Keep the family medicine box in order, including the strip someone opened last year and put back.'],
 ];
@@ -162,26 +162,43 @@ function UnclearDate({ expires }) {
 
 export default function Landing() {
   useTitle('');
-  const { user } = useAccount();
+  const { user, signOut } = useAccount();
   const compact = useCompactHeader();
   const { iso, scan, shelf } = useExamples();
   const page = useReveal();
-  const start = user ? '/app' : '/register';
+  const start = user ? '/shelf' : '/register';
   const startLabel = user ? 'Open my shelf' : 'Start your shelf';
   return (
     <>
       <header className={`topbar ${compact ? 'compact' : ''}`}>
         <div className="topbar-inner">
           <Logo />
-          <nav className="landing-nav" aria-label="On this page">
-            <a href="#how">How it works</a>
-            <a href="#reminders">Reminders</a>
-            <a href="#who">Who it is for</a>
-            <a href="#faq">Questions</a>
-          </nav>
+          {user === undefined ? (
+            <nav className="landing-nav" aria-hidden="true" />
+          ) : user ? (
+            <nav className="landing-nav" aria-label="App navigation">
+              <NavLink to="/" end className="active">Home</NavLink>
+              <NavLink to="/shelf">Shelf</NavLink>
+              <NavLink to="/reminders">Reminders</NavLink>
+              <NavLink to="/settings">Settings</NavLink>
+            </nav>
+          ) : (
+            <nav className="landing-nav" aria-label="On this page">
+              <a href="#how">How it works</a>
+              <a href="#reminders">Reminders</a>
+              <a href="#who">Who it is for</a>
+              <a href="#faq">Questions</a>
+            </nav>
+          )}
           <div className="topbar-end">
-            {!user && <Link className="btn btn-quiet" to="/login">Sign in</Link>}
-            <Link className={`btn btn-primary ${user ? '' : 'wide-only'}`} to={start}>{user ? 'Open my shelf' : 'Create account'}</Link>
+            {user === undefined ? null : user ? (
+              <>
+                <Link className="btn btn-primary" to="/add"><Plus size={18} /> Add medicine</Link>
+                <button type="button" className="icon-btn" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={19} /></button>
+              </>
+            ) : (
+              <Link className="btn login-pill" to="/login"><User size={18} strokeWidth={2.2} aria-hidden="true" /> Login</Link>
+            )}
           </div>
         </div>
       </header>
@@ -257,6 +274,13 @@ export default function Landing() {
         <Logo />
         <p className="small muted">MedShelf helps you track stock. It does not give medical advice. Always check the pack before use.</p>
       </footer>
+      {user && (
+        <nav className="bottom-nav" aria-label="Main">
+          <NavLink to="/shelf" end><LayoutGrid size={21} /> Shelf</NavLink>
+          <NavLink to="/add" className="add"><Plus size={20} /> Add medicine</NavLink>
+          <NavLink to="/settings"><SettingsIcon size={21} /> Settings</NavLink>
+        </nav>
+      )}
     </>
   );
 }

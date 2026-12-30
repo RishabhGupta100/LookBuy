@@ -203,7 +203,7 @@ export default function AddMedicine() {
     refreshInbox();
     toast(`${form.name} added to your shelf`);
     if (action === 'another') reset();
-    else navigate('/app');
+    else navigate('/shelf');
   };
 
   const inputs = (
@@ -223,7 +223,7 @@ export default function AddMedicine() {
             medicine={scan.medicine}
             defaultDays={user.reminders.daysBefore}
             headingRef={heading}
-            onDone={(action) => { refreshInbox(); if (action === 'another') reset(); else navigate('/app'); }}
+            onDone={(action) => { refreshInbox(); if (action === 'another') reset(); else navigate('/shelf'); }}
             onRemoved={() => { refreshInbox(); reset(); }}
           />
         </div>

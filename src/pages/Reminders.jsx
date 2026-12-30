@@ -20,7 +20,7 @@ export default function Reminders() {
         {inbox?.unread > 0 && <Button variant="plain" onClick={() => markRead()}>Mark all as read</Button>}
       </div>
       <p className="muted" style={{ marginBottom: 24 }}>
-        You are reminded {days.join(', ')} day{days.length === 1 && days[0] === 1 ? '' : 's'} before expiry. <Link to="/app/settings">Change this</Link>
+        You are reminded {days.join(', ')} day{days.length === 1 && days[0] === 1 ? '' : 's'} before expiry. <Link to="/settings">Change this</Link>
       </p>
       {!inbox ? (
         <div className="stack" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 76 }} />)}</div>
@@ -28,7 +28,7 @@ export default function Reminders() {
         <ul className="panel inbox">
           {inbox.notifications.map((item) => (
             <li key={item.id}>
-              <Link to={`/app?medicine=${item.medicine}`} className={item.readAt ? '' : 'unread'} onClick={() => !item.readAt && markRead(item.id)}>
+              <Link to={`/shelf?medicine=${item.medicine}`} className={item.readAt ? '' : 'unread'} onClick={() => !item.readAt && markRead(item.id)}>
                 <span className={`dot ${bucketOf(item.daysLeft)}`} aria-hidden="true" />
                 <span>
                   <strong>{item.medicineName}</strong>

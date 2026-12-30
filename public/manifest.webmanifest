@@ -2,7 +2,7 @@
   "name": "MedShelf",
   "short_name": "MedShelf",
   "description": "Medicine expiry reminders from a photo",
-  "start_url": "/app",
+  "start_url": "/shelf",
   "display": "standalone",
   "background_color": "#f6fbf9",
   "theme_color": "#f6fbf9",

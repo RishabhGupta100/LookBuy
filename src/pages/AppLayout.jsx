@@ -26,7 +26,7 @@ export default function AppLayout() {
       document.removeEventListener('visibilitychange', onFocus);
     };
   }, [userId, refresh]);
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname]);
   const context = useMemo(() => ({ inbox, refreshInbox: refresh }), [inbox, refresh]);
 
   if (user === undefined) return null;
@@ -46,27 +46,28 @@ export default function AppLayout() {
     <div className="user-app">
       <header className={`topbar ${compact ? 'compact' : ''}`}>
         <div className="topbar-inner">
-          <Logo to="/app" />
+          <Logo to="/shelf" />
           <Tabs label="Main" active={pathname} className="desktop-only">
-            <NavLink to="/app" end>Shelf</NavLink>
-            <NavLink to="/app/reminders">Reminders</NavLink>
-            <NavLink to="/app/settings">Settings</NavLink>
+            <NavLink to="/" end>Home</NavLink>
+            <NavLink to="/shelf" end>Shelf</NavLink>
+            <NavLink to="/reminders">Reminders</NavLink>
+            <NavLink to="/settings">Settings</NavLink>
           </Tabs>
           <div className="topbar-end">
-            <Link to="/app/reminders" className="icon-btn" aria-label={unread ? `Reminders, ${unread} unread` : 'Reminders'}>
+            <Link to="/reminders" className="icon-btn" aria-label={unread ? `Reminders, ${unread} unread` : 'Reminders'}>
               <Bell size={21} />
               {unread > 0 && <span key={unread} className="badge num" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
             </Link>
-            <Link to="/app/add" className="btn btn-primary desktop-only"><Plus size={18} /> Add medicine</Link>
+            <Link to="/add" className="btn btn-primary desktop-only"><Plus size={18} /> Add medicine</Link>
           </div>
         </div>
       </header>
-      {!user.emailVerified && pathname !== '/app/add' && <VerifyEmail />}
+      {!user.emailVerified && pathname !== '/add' && <VerifyEmail />}
       <Outlet context={context} />
       <nav className="bottom-nav" aria-label="Main">
-        <NavLink to="/app" end><LayoutGrid size={21} /> Shelf</NavLink>
-        <NavLink to="/app/add" className="add"><Plus size={20} /> Add medicine</NavLink>
-        <NavLink to="/app/settings"><SettingsIcon size={21} /> Settings</NavLink>
+        <NavLink to="/shelf" end><LayoutGrid size={21} /> Shelf</NavLink>
+        <NavLink to="/add" className="add"><Plus size={20} /> Add medicine</NavLink>
+        <NavLink to="/settings"><SettingsIcon size={21} /> Settings</NavLink>
       </nav>
     </div>
   );

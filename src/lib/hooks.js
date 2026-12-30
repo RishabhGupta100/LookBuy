@@ -8,19 +8,26 @@ export function useTitle(title) {
   }, [title]);
 }
 
-/** Header shrinks when scrolling down and grows back when scrolling up. */
+/** Header gains a smooth scrolled state (border + subtle shadow) without fluctuating. */
 export function useCompactHeader() {
   const [compact, setCompact] = useState(false);
   useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
       const y = window.scrollY;
-      if (Math.abs(y - last) < 6) return;
-      setCompact(y > 48 && y > last);
-      last = y;
+      // Hysteresis prevents rapid toggling around the threshold.
+      setCompact((current) => (current ? y > 8 : y > 24));
     };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
   return compact;
 }

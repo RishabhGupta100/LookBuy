@@ -26,13 +26,17 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/forgot" element={<Forgot />} />
-              <Route path="/app" element={<AppLayout />}>
-                <Route index element={<Shelf />} />
-                <Route path="add" element={<AddMedicine />} />
-                <Route path="reminders" element={<Reminders />} />
-                <Route path="settings" element={<Settings />} />
-                <Route path="*" element={<Navigate to="/app" replace />} />
+              <Route element={<AppLayout />}>
+                <Route path="/shelf" element={<Shelf />} />
+                <Route path="/add" element={<AddMedicine />} />
+                <Route path="/reminders" element={<Reminders />} />
+                <Route path="/settings" element={<Settings />} />
               </Route>
+              <Route path="/app" element={<Navigate to="/shelf" replace />} />
+              <Route path="/app/add" element={<Navigate to="/add" replace />} />
+              <Route path="/app/reminders" element={<Navigate to="/reminders" replace />} />
+              <Route path="/app/settings" element={<Navigate to="/settings" replace />} />
+              <Route path="/app/*" element={<Navigate to="/shelf" replace />} />
               <Route path="/admin/*" element={<AdminApp />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

@@ -22,13 +22,20 @@ export function daysLeftText(days) {
   return months < 24 ? `${months} months left` : `${Math.floor(months / 12)} years left`;
 }
 
-export const bucketOf = (days) => (days < 0 ? 'expired' : days < 30 ? 'soon' : days <= 90 ? 'watch' : 'safe');
+export const bucketOf = (days) => (
+  days < 0 ? 'expired'
+    : days <= 15 ? 'soon'
+      : days <= 30 ? 'mid'
+        : days <= 60 ? 'watch'
+          : 'safe'
+);
 
 export const BUCKETS = [
   { id: 'expired', label: 'Expired' },
-  { id: 'soon', label: 'Under 30 days' },
-  { id: 'watch', label: '30 to 90 days' },
-  { id: 'safe', label: 'Over 90 days' },
+  { id: 'soon', label: 'Under 15 days' },
+  { id: 'mid', label: '15 to 30 days' },
+  { id: 'watch', label: '30 to 60 days' },
+  { id: 'safe', label: 'Over 60 days' },
 ];
 
 export function nextMonths(today, count) {

@@ -6,7 +6,7 @@ import { post } from '../lib/api.js';
 import { useTitle } from '../lib/hooks.js';
 
 /** Only paths inside the app are followed after sign-in, never an outside address. */
-const safeNext = (next) => (next && /^\/app(?:[/?]|$)/.test(next) ? next : '/app');
+const safeNext = (next) => (next && /^\/(?:shelf|add|reminders|settings)(?:[/?]|$)/.test(next) ? next : '/shelf');
 const safeAdminNext = (next) => (next && /^\/admin(?:[/?]|$)/.test(next) ? next : '/admin');
 
 export function AuthShell({ title, intro, children, footer, suffix }) {
@@ -184,7 +184,7 @@ export function Register() {
     }
     setUser(data.user);
   });
-  if (user) return <Navigate to="/app" replace />;
+  if (user) return <Navigate to="/shelf" replace />;
   if (verify) {
     return (
       <VerifyEmailStep
@@ -228,13 +228,13 @@ export function Forgot() {
     try {
       const data = await post('/auth/forgot', { email });
       setWait(data.retryAfterSeconds ?? 45);
-      toast('Code sent if the account exists');
+      toast('Code sent');
     } catch (failure) {
       toast(failure.message, 'bad');
     }
     setResending(false);
   };
-  if (user) return <Navigate to="/app" replace />;
+  if (user) return <Navigate to="/shelf" replace />;
   if (!email) {
     return (
       <AuthShell title="Reset your password" intro="We will email you a 6-digit code." footer={<Link to="/login">Back to sign in</Link>}>
@@ -247,7 +247,7 @@ export function Forgot() {
     );
   }
   return (
-    <AuthShell title="Check your email" intro={`If ${email} has an account, a 6-digit code is on its way.`} footer={<button type="button" className="link-btn" onClick={() => { setEmail(''); setCode(''); setWait(0); }}>Use another email</button>}>
+    <AuthShell title="Check your email" intro={`We sent a 6-digit code to ${email}. It expires in 10 minutes.`} footer={<button type="button" className="link-btn" onClick={() => { setEmail(''); setCode(''); setWait(0); }}>Use another email</button>}>
       <form className="stack" onSubmit={reset.onSubmit}>
         <CodeInput value={code} onChange={setCode} />
         <Field label="New password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" help="At least 8 characters" {...reset.bind('password')} />
