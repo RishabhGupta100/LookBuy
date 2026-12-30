@@ -18,35 +18,27 @@ function TemporaryPassword({ email, password }) {
   );
 }
 
-const RoleField = ({ roles, ...props }) => (
-  <Field label="Role" as="select" help={roles.find((role) => role.id === props.value)?.description} {...props}>
-    {roles.map((role) => <option key={role.id} value={role.id}>{role.label}</option>)}
-  </Field>
-);
-
-function AddMember({ roles, onClose, onAdded }) {
+function AddMember({ onClose, onAdded }) {
   const [result, setResult] = useState(null);
-  const { bind, busy, onSubmit, general } = useForm({ name: '', email: '', role: 'support' }, async (form) => {
-    setResult(await post('/admin/team', form));
+  const { bind, busy, onSubmit, general } = useForm({ name: '', email: '' }, async (form) => {
+    setResult(await post('/admin/team', { ...form, role: 'admin' }));
     onAdded();
   });
   return (
-    <Sheet title={result ? `${result.member.name} was added` : 'Add a team member'} onClose={onClose}>
+    <Sheet title={result ? `${result.member.name} was added` : 'Add an admin'} onClose={onClose}>
       {result ? <TemporaryPassword email={result.member.email} password={result.temporaryPassword} /> : (
         <form className="stack" onSubmit={onSubmit}>
           <Field label="Name" required maxLength={80} autoComplete="off" {...bind('name')} />
           <Field label="Email" type="email" required autoComplete="off" {...bind('email')} />
-          <RoleField roles={roles} {...bind('role')} />
           {general}
-          <div><Button type="submit" busy={busy}>Add member</Button></div>
+          <div><Button type="submit" busy={busy}>Add admin</Button></div>
         </form>
       )}
     </Sheet>
   );
 }
 
-function EditMember({ member, roles, onClose, onSaved }) {
-  const [role, setRole] = useState(member.role);
+function EditMember({ member, onClose, onSaved }) {
   const [password, setPassword] = useState('');
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState('');
@@ -70,14 +62,12 @@ function EditMember({ member, roles, onClose, onSaved }) {
       {(close) => password ? <TemporaryPassword email={member.email} password={password} /> : removing ? (
         <div className="stack">
           <p>{member.name} loses admin access at once. Their past actions stay in the audit log.</p>
-          <div className="row wrap"><Button variant="danger" busy={busy === 'remove'} onClick={() => run('remove', () => remove(path), 'Team member removed', close)}>Remove from team</Button><Button variant="plain" onClick={() => setRemoving(false)}>Cancel</Button></div>
+          <div className="row wrap"><Button variant="danger" busy={busy === 'remove'} onClick={() => run('remove', () => remove(path), 'Admin removed', close)}>Remove admin</Button><Button variant="plain" onClick={() => setRemoving(false)}>Cancel</Button></div>
         </div>
       ) : (
         <div className="stack">
           <p className="muted">{member.email}</p>
-          <RoleField roles={roles} value={role} onChange={setRole} />
           <div className="row wrap">
-            <Button busy={busy === 'role'} disabled={role === member.role || Boolean(busy)} onClick={() => run('role', () => patch(path, { role }), 'Role changed', close)}>Save role</Button>
             <Button variant="plain" busy={busy === 'status'} disabled={Boolean(busy)} onClick={() => run('status', () => patch(path, { status: suspended ? 'active' : 'suspended' }), suspended ? 'Access restored' : 'Access suspended', close)}>{suspended ? 'Restore access' : 'Suspend access'}</Button>
             <Button variant="plain" busy={busy === 'password'} disabled={Boolean(busy)} onClick={() => run('password', () => post(`${path}/reset-password`), '', (data) => setPassword(data.temporaryPassword))}>Reset password</Button>
             <Button variant="quiet" onClick={() => setRemoving(true)}>Remove</Button>
@@ -89,7 +79,7 @@ function EditMember({ member, roles, onClose, onSaved }) {
 }
 
 export default function Team() {
-  useTitle('Team');
+  useTitle('Admins');
   const { admin } = useAdmin();
   const { data, error, reload } = useLoad(() => api('/admin/team'));
   const [adding, setAdding] = useState(false);
@@ -98,15 +88,14 @@ export default function Team() {
   if (!data) return <div className="skeleton" style={{ height: 320 }} aria-busy="true" />;
   return (
     <>
-      <div className="page-head"><h1>Team</h1><Button onClick={() => setAdding(true)}><Plus size={18} /> Add member</Button></div>
+      <div className="page-head"><h1>Admins</h1><Button onClick={() => setAdding(true)}><Plus size={18} /> Add admin</Button></div>
       <div className="panel table-wrap">
         <table className="table">
-          <thead><tr><th>Member</th><th>Role</th><th>Last sign-in</th><th>Status</th></tr></thead>
+          <thead><tr><th>Admin</th><th>Last sign-in</th><th>Status</th></tr></thead>
           <tbody>
             {data.team.map((member) => (
               <tr key={member.id}>
-                <td data-label="Member">{member.id === admin.id ? <strong>{member.name} (you)</strong> : <button type="button" className="cell-link" onClick={() => setEditing(member)}>{member.name}</button>}<span className="muted small">{member.email}</span></td>
-                <td data-label="Role">{member.roleLabel}</td>
+                <td data-label="Admin">{member.id === admin.id ? <strong>{member.name} (you)</strong> : <button type="button" className="cell-link" onClick={() => setEditing(member)}>{member.name}</button>}<span className="muted small">{member.email}</span></td>
                 <td data-label="Last sign-in">{timeAgo(member.lastLoginAt)}</td>
                 <td data-label="Status">{member.mustChangePassword && member.status === 'active' ? <span className="tag">Password not set</span> : <Status status={member.status} />}</td>
               </tr>
@@ -114,10 +103,8 @@ export default function Team() {
           </tbody>
         </table>
       </div>
-      <h2 style={{ margin: '40px 0 16px' }}>What each role can do</h2>
-      <dl className="roles">{data.roles.map((role) => <div key={role.id}><dt>{role.label}</dt><dd className="muted">{role.description}</dd></div>)}</dl>
-      {adding && <AddMember roles={data.roles} onClose={() => setAdding(false)} onAdded={reload} />}
-      {editing && <EditMember member={editing} roles={data.roles} onClose={() => setEditing(null)} onSaved={reload} />}
+      {adding && <AddMember onClose={() => setAdding(false)} onAdded={reload} />}
+      {editing && <EditMember member={editing} onClose={() => setEditing(null)} onSaved={reload} />}
     </>
   );
 }

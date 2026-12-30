@@ -1,9 +1,9 @@
 const BASE = `${import.meta.env.VITE_API_URL || ''}/api`;
 
 export class RequestError extends Error {
-  constructor(message, { status = 0, code, field } = {}) {
+  constructor(message, { status = 0, code, field, email, retryAfterSeconds } = {}) {
     super(message);
-    Object.assign(this, { status, code, field });
+    Object.assign(this, { status, code, field, email, retryAfterSeconds });
   }
 }
 

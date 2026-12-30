@@ -1,7 +1,7 @@
 import './admin.css';
 import { LogOut } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { Button, Field, LoadError, Logo, Tabs, useToast } from '../components/ui.jsx';
 import { api, post } from '../lib/api.js';
 import { useCompactHeader, useTitle } from '../lib/hooks.js';
@@ -20,21 +20,6 @@ const SECTIONS = [
   { path: 'team', label: 'Team', permission: 'team.manage', page: Team },
   { path: 'audit', label: 'Audit log', permission: 'audit.read', page: AuditLog },
 ];
-
-function SignIn({ onDone }) {
-  useTitle('Admin sign in');
-  const { bind, busy, onSubmit, general } = useForm({ email: '', password: '' }, async (form) => onDone((await post('/admin/login', form)).admin));
-  return (
-    <AuthShell title="Admin sign in" suffix="Admin">
-      <form className="stack" onSubmit={onSubmit}>
-        <Field label="Email" type="email" required autoComplete="email" {...bind('email')} />
-        <Field label="Password" type="password" required autoComplete="current-password" {...bind('password')} />
-        {general}
-        <Button type="submit" block busy={busy}>Sign in</Button>
-      </form>
-    </AuthShell>
-  );
-}
 
 function ChoosePassword({ onDone }) {
   useTitle('Choose a password');
@@ -55,6 +40,7 @@ export default function AdminApp() {
   const [admin, setAdmin] = useState(undefined);
   const [error, setError] = useState(null);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const compact = useCompactHeader();
   const toast = useToast();
 
@@ -72,11 +58,11 @@ export default function AdminApp() {
 
   if (error) return <main className="page narrow"><LoadError error={error} onRetry={load} /></main>;
   if (admin === undefined) return null;
-  if (!admin) return <SignIn onDone={setAdmin} />;
+  if (!admin) return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />;
   if (admin.mustChangePassword) return <ChoosePassword onDone={setAdmin} />;
 
   const sections = SECTIONS.filter((section) => context.can(section.permission));
-  const signOut = () => post('/admin/logout').then(() => setAdmin(null), (failure) => toast(failure.message, 'bad'));
+  const signOut = () => post('/admin/logout').then(() => { setAdmin(null); navigate('/login', { replace: true }); }, (failure) => toast(failure.message, 'bad'));
   return (
     <AdminContext value={context}>
       <header className={`topbar admin-bar ${compact ? 'compact' : ''}`}>

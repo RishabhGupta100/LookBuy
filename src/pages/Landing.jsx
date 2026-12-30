@@ -140,12 +140,12 @@ function UnclearDate({ expires }) {
       </div>
       <figure className="panel unclear">
         <svg viewBox="0 0 420 150" role="img" aria-label={`Close-up of foil with ${printed} pressed into it without ink`}>
-          <rect width="420" height="150" fill="#cdd6d3" />
-          <path d="M-20 0h120L10 150h-120zM250 0h60l-90 150h-60z" fill="#d9e0de" />
+          <rect width="420" height="150" fill="#c8dbd3" />
+          <path d="M-20 0h120L10 150h-120zM250 0h60l-90 150h-60z" fill="#d8e7e1" />
           <g fontSize="52" fontWeight="700" letterSpacing="3" textAnchor="middle">
-            <text x="211.5" y="94.5" fill="#f4f7f6">{printed}</text>
-            <text x="209" y="92" fill="#a3b0ac">{printed}</text>
-            <text x="210" y="93" fill="#c5cfcc">{printed}</text>
+            <text x="211.5" y="94.5" fill="#f1f7f5">{printed}</text>
+            <text x="209" y="92" fill="#9cb5ab">{printed}</text>
+            <text x="210" y="93" fill="#bdd0c8">{printed}</text>
           </g>
         </svg>
         <figcaption>

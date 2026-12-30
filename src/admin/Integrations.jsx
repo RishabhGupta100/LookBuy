@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Field, LoadError, Notice, Switch, useToast } from '../components/ui.jsx';
-import { api, post, put } from '../lib/api.js';
+import { api, post, put, remove } from '../lib/api.js';
 import { timeAgo } from '../lib/dates.js';
 import { useLoad, useTitle } from '../lib/hooks.js';
 import { useAdmin } from './shared.jsx';
@@ -30,6 +30,9 @@ function ModelOptions({ field, value, models }) {
 function Integration({ item, editable, onSaved, onChecked }) {
   const [settings, setSettings] = useState(item.settings);
   const [secret, setSecret] = useState('');
+  const [password, setPassword] = useState('');
+  const [testTo, setTestTo] = useState('');
+  const [removing, setRemoving] = useState(false);
   const wasEnabled = item.hasSecret ? item.enabled : !item.optional;
   const [enabled, setEnabled] = useState(wasEnabled);
   const [models, setModels] = useState(null);
@@ -75,11 +78,44 @@ function Integration({ item, editable, onSaved, onChecked }) {
     setBusy('save');
     setError('');
     try {
-      const data = await put(`/admin/integrations/${item.id}`, { settings, enabled, ...(secret && { secret }) });
+      const data = await put(`/admin/integrations/${item.id}`, {
+        settings,
+        enabled,
+        ...(secret && { secret }),
+        ...(password && { password }),
+      });
       setSecret('');
+      setPassword('');
       onSaved(data.integrations);
       toast(`${item.name} saved`);
       if (enabled) await check();
+    } catch (failure) {
+      setError(failure.message);
+    }
+    setBusy('');
+  };
+  const drop = async () => {
+    setBusy('remove');
+    setError('');
+    try {
+      const data = await remove(`/admin/integrations/${item.id}`, { password });
+      setPassword('');
+      setSecret('');
+      setRemoving(false);
+      onSaved(data.integrations);
+      toast(`${item.name} key removed`);
+    } catch (failure) {
+      setError(failure.message);
+    }
+    setBusy('');
+  };
+  const sendTest = async () => {
+    setBusy('test');
+    setError('');
+    try {
+      const data = await post('/admin/integrations/brevo/test-email', { email: testTo });
+      toast(data.message);
+      setTestTo('');
     } catch (failure) {
       setError(failure.message);
     }
@@ -109,11 +145,36 @@ function Integration({ item, editable, onSaved, onChecked }) {
           </>
         )}
         {!item.planned && !item.optional && toggle}
+        {editable && (secret || removing) && (
+          <Field
+            label="Your admin password"
+            type="password"
+            autoComplete="current-password"
+            help={removing ? 'Confirm your password to remove the saved key.' : 'Confirm your password to save a new key.'}
+            value={password}
+            onChange={setPassword}
+          />
+        )}
         {error && <p className="error-text" role="alert">{error}</p>}
-        {editable && (
+        {editable && !removing && (
           <div className="row wrap">
-            <Button type="submit" busy={busy === 'save'} disabled={!dirty || Boolean(busy)}>Save</Button>
+            <Button type="submit" busy={busy === 'save'} disabled={!dirty || Boolean(busy) || (Boolean(secret) && !password)}>Save</Button>
             {item.hasSecret && item.enabled && enabled && <Button variant="plain" busy={busy === 'check'} disabled={Boolean(busy) || Boolean(dirty)} onClick={check}>Check connection</Button>}
+            {item.hasSecret && <Button variant="quiet" disabled={Boolean(busy)} onClick={() => { setRemoving(true); setError(''); }}>Remove key</Button>}
+          </div>
+        )}
+        {editable && removing && (
+          <div className="row wrap">
+            <Button variant="danger" busy={busy === 'remove'} disabled={!password || Boolean(busy)} onClick={drop}>Confirm remove key</Button>
+            <Button variant="plain" disabled={Boolean(busy)} onClick={() => { setRemoving(false); setPassword(''); setError(''); }}>Cancel</Button>
+          </div>
+        )}
+        {editable && item.id === 'brevo' && item.hasSecret && item.enabled && enabled && !dirty && !removing && (
+          <div className="row wrap" style={{ paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+            <div style={{ flex: '1 1 220px' }}>
+              <Field label="Send a test email to" type="email" autoComplete="off" value={testTo} onChange={setTestTo} />
+            </div>
+            <Button variant="plain" busy={busy === 'test'} disabled={!testTo.trim() || Boolean(busy)} onClick={sendTest}>Send test email</Button>
           </div>
         )}
       </fieldset>
@@ -144,7 +205,7 @@ export default function Integrations() {
   return (
     <div className="stack" style={{ gap: 24 }}>
       <h1>Integrations</h1>
-      {!editable && <Notice>Only a super admin can change these settings.</Notice>}
+      {!editable && <Notice>Only an admin can change these settings.</Notice>}
       {data.integrations.map((item) => (
         <Integration
           key={`${item.id}${item.updatedAt}`}
