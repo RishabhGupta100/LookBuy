@@ -1,11 +1,22 @@
 import { ChevronDown, CircleAlert, CircleCheck, Eye, EyeOff, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, NavLink } from 'react-router';
 
 export const Logo = ({ to = '/', suffix }) => (
   <Link to={to} className="logo">
-    <img src="/icon.svg" alt="" /> MedShelf {suffix && <small>{suffix}</small>}
+    <img src="/icon.svg" alt="" />
+    <span className="logo-word">Med<span className="logo-accent">Shelf</span></span>
+    {suffix && <small>{suffix}</small>}
   </Link>
+);
+
+export const userInitials = (name = '') =>
+  name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() || '').join('') || 'U';
+
+export const ProfileLink = ({ user }) => (
+  <NavLink to="/profile" className="profile-avatar" aria-label={`Profile (${user.name})`} title={user.name}>
+    {userInitials(user.name)}
+  </NavLink>
 );
 
 export function Button({ variant = 'primary', busy, block, className = '', children, ...props }) {
@@ -112,9 +123,12 @@ export const Switch = ({ label, help, checked, onChange, disabled }) => (
 );
 
 /** Six boxes that move on by themselves, accept a pasted code, and step back on Backspace. */
-export function CodeInput({ value, onChange, error }) {
+export function CodeInput({ value, onChange, error, autoFocus = true }) {
   const refs = useRef([]);
   const digits = Array.from({ length: 6 }, (_, i) => value[i]?.trim() ?? '');
+  useEffect(() => {
+    if (autoFocus) refs.current[0]?.focus();
+  }, [autoFocus]);
   const write = (index, text) => {
     const typed = text.replace(/\D/g, '');
     if (!typed && text) return;

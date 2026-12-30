@@ -1,11 +1,12 @@
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, CodeInput, Field, Sheet, Switch, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { patch, post } from '../lib/api.js';
 import { useTitle } from '../lib/hooks.js';
 
-const DAY_CHOICES = [90, 60, 30, 15];
-const TYPES = [['clinic', 'Clinic'], ['pharmacy', 'Pharmacy'], ['nursing_home', 'Nursing home'], ['lab', 'Lab'], ['home', 'Home'], ['other', 'Other']];
+const DAY_CHOICES = [90, 60, 30, 15, 7];
+const MAX_REMINDERS = 3;
 
 function useSave() {
   const { setUser } = useAccount();
@@ -32,49 +33,76 @@ function ReminderSettings() {
   const { daysBefore, email } = user.reminders;
   const [save, busy] = useSave();
   const update = (change) => save({ reminders: { daysBefore, email, ...change } }, 'Reminder settings saved');
-  const toggle = (day) => {
-    const allowed = daysBefore.filter((value) => DAY_CHOICES.includes(value));
-    update({ daysBefore: allowed.includes(day) ? allowed.filter((value) => value !== day) : [...allowed, day] });
+
+  const selected = daysBefore.filter((day) => DAY_CHOICES.includes(day)).sort((a, b) => b - a).slice(0, MAX_REMINDERS);
+  const available = DAY_CHOICES.filter((day) => !selected.includes(day));
+  const full = selected.length >= MAX_REMINDERS;
+
+  const addDay = (raw) => {
+    const day = Number(raw);
+    if (!day || full || selected.includes(day)) return;
+    update({ daysBefore: [...selected, day].sort((a, b) => b - a) });
   };
-  const choices = DAY_CHOICES;
+  const removeDay = (day) => {
+    if (selected.length <= 1) return;
+    update({ daysBefore: selected.filter((value) => value !== day) });
+  };
+
   return (
     <section className="panel stack">
-      <h2>Reminders</h2>
-      <fieldset className="chips" disabled={busy}>
-        <legend>How many days before expiry</legend>
-        {choices.map((day) => {
-          const on = daysBefore.includes(day);
-          const selectedAllowed = daysBefore.filter((value) => DAY_CHOICES.includes(value));
-          return <button key={day} type="button" className="chip num" aria-pressed={on} disabled={on && selectedAllowed.length === 1} onClick={() => toggle(day)}>{day} days</button>;
+      <div>
+        <h2>Reminders</h2>
+        <p className="muted small" style={{ marginTop: 4 }}>
+          Multiple choice — select up to {MAX_REMINDERS} reminders ({selected.length}/{MAX_REMINDERS} selected).
+        </p>
+      </div>
+
+      <div className="reminder-slots" aria-label="Selected reminders">
+        {Array.from({ length: MAX_REMINDERS }, (_, index) => {
+          const day = selected[index];
+          return day ? (
+            <div key={day} className="reminder-slot filled num">
+              <span>{day} days</span>
+              <button
+                type="button"
+                className="slot-remove"
+                aria-label={`Remove ${day} days reminder`}
+                disabled={busy || selected.length <= 1}
+                onClick={() => removeDay(day)}
+              >
+                <X size={14} strokeWidth={2.5} aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <div key={`empty-${index}`} className="reminder-slot empty-slot" aria-hidden="true">
+              Slot {index + 1}
+            </div>
+          );
         })}
-      </fieldset>
+      </div>
+
+      <Field
+        as="select"
+        label={full ? 'Maximum 3 reminders selected' : 'Add a reminder'}
+        value=""
+        disabled={busy || full || available.length === 0}
+        onChange={addDay}
+        help={full ? 'Remove one above to choose a different day.' : 'Pick how many days before expiry to be reminded.'}
+      >
+        <option value="" disabled>
+          {full ? 'All 3 slots filled' : 'Choose days before expiry'}
+        </option>
+        {available.map((day) => (
+          <option key={day} value={day}>{day} days before expiry</option>
+        ))}
+      </Field>
+
       <div className="setting-list">
         <Switch label="In the app" help="Always on" checked disabled onChange={() => {}} />
         <Switch label="By email" help={user.emailVerified ? user.email : `${user.email}, not confirmed yet`} checked={email} disabled={busy} onChange={(value) => update({ email: value })} />
         <Switch label="On WhatsApp" help="Coming later" checked={false} disabled onChange={() => {}} />
       </div>
     </section>
-  );
-}
-
-function Profile() {
-  const { user } = useAccount();
-  const [form, setForm] = useState({ name: user.name, businessName: user.businessName, businessType: user.businessType, phone: user.phone, timezone: user.timezone });
-  const [save, busy] = useSave();
-  const bind = (key) => ({ value: form[key], onChange: (value) => setForm({ ...form, [key]: value }) });
-  const zones = Intl.supportedValuesOf?.('timeZone') ?? [];
-  return (
-    <form className="panel stack" onSubmit={(event) => { event.preventDefault(); save(form, 'Profile saved'); }}>
-      <h2>Profile</h2>
-      <div className="form-grid">
-        <Field label="Your name" required maxLength={80} autoComplete="name" {...bind('name')} />
-        <Field label="Phone" type="tel" maxLength={20} autoComplete="tel" {...bind('phone')} />
-        <Field label="Clinic or shop name" maxLength={120} autoComplete="organization" {...bind('businessName')} />
-        <Field label="Type" as="select" {...bind('businessType')}>{TYPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</Field>
-      </div>
-      <Field label="Time zone" as="select" {...bind('timezone')}>{[...new Set([form.timezone, ...zones])].map((zone) => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}</Field>
-      <div><Button type="submit" busy={busy}>Save profile</Button></div>
-    </form>
   );
 }
 
@@ -270,18 +298,12 @@ function DeleteAccount({ onClose }) {
 
 export default function Settings() {
   useTitle('Settings');
-  const { signOut } = useAccount();
-  const toast = useToast();
   const [deleting, setDeleting] = useState(false);
   return (
     <main className="page narrow">
-      <div className="page-head">
-        <h1>Settings</h1>
-        <Button variant="plain" onClick={() => signOut().catch((error) => toast(error.message, 'bad'))}>Logout</Button>
-      </div>
+      <h1 className="sr-only">Settings</h1>
       <div className="stack" style={{ gap: 24 }}>
         <ReminderSettings />
-        <Profile />
         <EmailForm />
         <PasswordForm />
         <div className="row wrap between">

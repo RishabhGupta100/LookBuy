@@ -270,7 +270,7 @@ export default function AddMedicine() {
   const step = gettingReady ? 'Uploading your photo' : 'Reading the medicine';
   return (
     <main className="page narrow">
-      <div className="page-head"><h1>Add medicine</h1></div>
+      <h1 className="sr-only">Add medicine</h1>
       {inputs}
       {cameraOpen && (
         <CameraView

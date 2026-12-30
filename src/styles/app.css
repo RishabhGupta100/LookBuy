@@ -119,6 +119,13 @@ button.med-card:active { background: #f8fcfb; }
 .setting-list > * + * { border-top: 1px solid var(--line); }
 .setting-list > * { padding: 12px 0; }
 .setting-list > :last-child { padding-bottom: 0; }
+.reminder-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.reminder-slot { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 10px; border-radius: var(--radius-s); font-size: 14px; font-weight: 650; }
+.reminder-slot.filled { justify-content: space-between; background: var(--brand-soft); border: 1.5px solid #9ed8c2; color: var(--brand-deep); padding: 0 8px 0 12px; }
+.reminder-slot.empty-slot { border: 1.5px dashed var(--line-strong); color: var(--muted); background: var(--paper); font-weight: 500; }
+.slot-remove { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--brand); flex: none; transition: background 0.15s, color 0.15s; }
+.slot-remove:hover:not(:disabled) { background: var(--brand); color: #fff; }
+.slot-remove:disabled { opacity: 0.35; cursor: not-allowed; }
 .verify-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 10px 16px; background: var(--brand-soft); font-size: 15px; }
 .verify-bar .link-btn { min-height: 28px; }
 

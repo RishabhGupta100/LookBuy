@@ -8,7 +8,7 @@ main h2[id] { scroll-margin-top: 104px; }
 .steps h2, .faq h2, .section-head h2, .split h2, .who h2, .privacy h2, .closing h2 { font-size: clamp(27px, 3.2vw, 36px); line-height: 1.12; letter-spacing: -0.028em; }
 
 /* Hero */
-.hero { background: var(--brand-deep); color: #fff; overflow: clip; }
+.hero { background: var(--brand-deep); color: #fff; overflow: clip; padding-top: 20px; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; padding-top: 72px; padding-bottom: 88px; }
 .hero h1 { font-size: clamp(38px, 4.3vw, 58px); line-height: 1.02; letter-spacing: -0.038em; font-weight: 700; }
 .hero-text p { margin: 24px 0 32px; font-size: 19px; color: #cbe8dc; max-width: 40ch; }

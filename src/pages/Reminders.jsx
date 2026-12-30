@@ -15,13 +15,13 @@ export default function Reminders() {
 
   return (
     <main className="page narrow">
-      <div className="page-head">
-        <h1>Reminders</h1>
+      <h1 className="sr-only">Reminders</h1>
+      <div className="row wrap between" style={{ marginBottom: 24 }}>
+        <p className="muted">
+          You are reminded {days.join(', ')} day{days.length === 1 && days[0] === 1 ? '' : 's'} before expiry. <Link to="/settings">Change this</Link>
+        </p>
         {inbox?.unread > 0 && <Button variant="plain" onClick={() => markRead()}>Mark all as read</Button>}
       </div>
-      <p className="muted" style={{ marginBottom: 24 }}>
-        You are reminded {days.join(', ')} day{days.length === 1 && days[0] === 1 ? '' : 's'} before expiry. <Link to="/settings">Change this</Link>
-      </p>
       {!inbox ? (
         <div className="stack" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 76 }} />)}</div>
       ) : inbox.notifications.length ? (

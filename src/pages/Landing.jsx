@@ -1,7 +1,8 @@
-import { BellRing, Camera, CircleAlert, Hash, LayoutGrid, LogOut, Mail, Plus, Settings as SettingsIcon, User } from 'lucide-react';
+import { Bell, BellRing, Camera, CircleAlert, Hash, Mail, Plus, User } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import Blister from '../components/Blister.jsx';
+import BottomNav from '../components/BottomNav.jsx';
 import MedicineCard from '../components/MedicineCard.jsx';
 import ScanDemo from '../components/ScanDemo.jsx';
 import { Accordion, Logo } from '../components/ui.jsx';
@@ -162,7 +163,7 @@ function UnclearDate({ expires }) {
 
 export default function Landing() {
   useTitle('');
-  const { user, signOut } = useAccount();
+  const { user } = useAccount();
   const compact = useCompactHeader();
   const { iso, scan, shelf } = useExamples();
   const page = useReveal();
@@ -170,7 +171,7 @@ export default function Landing() {
   const startLabel = user ? 'Open my shelf' : 'Start your shelf';
   return (
     <>
-      <header className={`topbar ${compact ? 'compact' : ''}`}>
+      <header className={`topbar landing-topbar ${compact ? 'compact' : ''}`}>
         <div className="topbar-inner">
           <Logo />
           {user === undefined ? (
@@ -181,6 +182,7 @@ export default function Landing() {
               <NavLink to="/shelf">Shelf</NavLink>
               <NavLink to="/reminders">Reminders</NavLink>
               <NavLink to="/settings">Settings</NavLink>
+              <NavLink to="/profile">Profile</NavLink>
             </nav>
           ) : (
             <nav className="landing-nav" aria-label="On this page">
@@ -193,8 +195,10 @@ export default function Landing() {
           <div className="topbar-end">
             {user === undefined ? null : user ? (
               <>
-                <Link className="btn btn-primary" to="/add"><Plus size={18} /> Add medicine</Link>
-                <button type="button" className="icon-btn" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={19} /></button>
+                <Link className="btn btn-primary desktop-only" to="/add"><Plus size={18} /> Add medicine</Link>
+                <Link to="/reminders" className="icon-btn bell-btn" aria-label="Reminders" title="Reminders">
+                  <Bell size={19} strokeWidth={2.2} />
+                </Link>
               </>
             ) : (
               <Link className="btn login-pill" to="/login"><User size={18} strokeWidth={2.2} aria-hidden="true" /> Login</Link>
@@ -274,13 +278,7 @@ export default function Landing() {
         <Logo />
         <p className="small muted">MedShelf helps you track stock. It does not give medical advice. Always check the pack before use.</p>
       </footer>
-      {user && (
-        <nav className="bottom-nav" aria-label="Main">
-          <NavLink to="/shelf" end><LayoutGrid size={21} /> Shelf</NavLink>
-          <NavLink to="/add" className="add"><Plus size={20} /> Add medicine</NavLink>
-          <NavLink to="/settings"><SettingsIcon size={21} /> Settings</NavLink>
-        </nav>
-      )}
+      {user && <BottomNav />}
     </>
   );
 }

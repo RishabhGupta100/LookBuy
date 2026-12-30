@@ -4,7 +4,7 @@ import { imageUrl, post, put, remove } from '../lib/api.js';
 import { bucketOf, daysLeftText, formValue, fullDate, packDate } from '../lib/dates.js';
 import { quantityText } from './MedicineCard.jsx';
 import MedicineForm, { FORMS } from './MedicineForm.jsx';
-import { Button, Sheet, useToast } from './ui.jsx';
+import { Button, Notice, Sheet, useToast } from './ui.jsx';
 
 export const toForm = (medicine) => ({
   ...Object.fromEntries(['name', 'composition', 'form', 'manufacturer', 'batchNo', 'unit', 'supplier', 'location', 'notes'].map((key) => [key, medicine[key]])),
@@ -72,7 +72,9 @@ export default function MedicineSheet({ medicine, defaultDays, onChange, onRemov
         if (mode === 'delete') {
           return (
             <div className="stack">
-              <p>This removes {medicine.name}, its photos and its reminders. It cannot be undone. To keep a record, mark it as finished instead.</p>
+              <Notice tone="bad">
+                This removes <strong>{medicine.name}</strong>, its photos and its reminders. It cannot be undone. To keep a record, mark it as finished instead.
+              </Notice>
               <div className="row wrap">
                 <Button variant="danger" busy={busy === 'delete'} onClick={() => act('delete', () => remove(path), 'Medicine deleted', () => { close(); setTimeout(() => onRemove(medicine.id), 150); })}>Delete medicine</Button>
                 <Button variant="plain" onClick={() => setMode('view')}>Keep it</Button>

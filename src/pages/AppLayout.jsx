@@ -1,11 +1,24 @@
-import { Bell, LayoutGrid, Plus, Settings as SettingsIcon } from 'lucide-react';
+import { Bell, LayoutGrid, Plus, Settings as SettingsIcon, User } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
-import { Button, Logo, Tabs } from '../components/ui.jsx';
+import BottomNav from '../components/BottomNav.jsx';
+import { Button, Tabs } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { api } from '../lib/api.js';
 import { useCompactHeader } from '../lib/hooks.js';
 import VerifyEmail from '../components/VerifyEmail.jsx';
+
+const PAGE_META = [
+  ['/shelf', 'Shelf', LayoutGrid],
+  ['/add', 'Add Medicine', Plus],
+  ['/reminders', 'Reminders', Bell],
+  ['/settings', 'Settings', SettingsIcon],
+  ['/profile', 'Profile', User],
+];
+
+function getPageMeta(pathname) {
+  return PAGE_META.find(([prefix]) => pathname.startsWith(prefix)) ?? PAGE_META[0];
+}
 
 export default function AppLayout() {
   const { user, check } = useAccount();
@@ -42,33 +55,36 @@ export default function AppLayout() {
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
 
   const unread = inbox?.unread ?? 0;
+  const [, pageTitle, PageIcon] = getPageMeta(pathname);
   return (
     <div className="user-app">
       <header className={`topbar ${compact ? 'compact' : ''}`}>
         <div className="topbar-inner">
-          <Logo to="/shelf" />
+          <div key={pageTitle} className="header-title">
+            <span className="header-title-icon" aria-hidden="true">
+              <PageIcon size={18} strokeWidth={2.2} />
+            </span>
+            <span className="header-title-text">{pageTitle}</span>
+          </div>
           <Tabs label="Main" active={pathname} className="desktop-only">
             <NavLink to="/" end>Home</NavLink>
             <NavLink to="/shelf" end>Shelf</NavLink>
             <NavLink to="/reminders">Reminders</NavLink>
             <NavLink to="/settings">Settings</NavLink>
+            <NavLink to="/profile">Profile</NavLink>
           </Tabs>
           <div className="topbar-end">
-            <Link to="/reminders" className="icon-btn" aria-label={unread ? `Reminders, ${unread} unread` : 'Reminders'}>
-              <Bell size={21} />
+            <Link to="/add" className="btn btn-primary desktop-only"><Plus size={18} /> Add medicine</Link>
+            <Link to="/reminders" className="icon-btn bell-btn" aria-label={unread ? `Reminders, ${unread} unread` : 'Reminders'} title="Reminders">
+              <Bell size={19} strokeWidth={2.2} />
               {unread > 0 && <span key={unread} className="badge num" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
             </Link>
-            <Link to="/add" className="btn btn-primary desktop-only"><Plus size={18} /> Add medicine</Link>
           </div>
         </div>
       </header>
       {!user.emailVerified && pathname !== '/add' && <VerifyEmail />}
       <Outlet context={context} />
-      <nav className="bottom-nav" aria-label="Main">
-        <NavLink to="/shelf" end><LayoutGrid size={21} /> Shelf</NavLink>
-        <NavLink to="/add" className="add"><Plus size={20} /> Add medicine</NavLink>
-        <NavLink to="/settings"><SettingsIcon size={21} /> Settings</NavLink>
-      </nav>
+      <BottomNav />
     </div>
   );
 }

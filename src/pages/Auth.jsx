@@ -6,7 +6,7 @@ import { post } from '../lib/api.js';
 import { useTitle } from '../lib/hooks.js';
 
 /** Only paths inside the app are followed after sign-in, never an outside address. */
-const safeNext = (next) => (next && /^\/(?:shelf|add|reminders|settings)(?:[/?]|$)/.test(next) ? next : '/shelf');
+const safeNext = (next) => (next && /^\/(?:shelf|add|reminders|settings|profile)(?:[/?]|$)/.test(next) ? next : '/shelf');
 const safeAdminNext = (next) => (next && /^\/admin(?:[/?]|$)/.test(next) ? next : '/admin');
 
 export function AuthShell({ title, intro, children, footer, suffix }) {
@@ -21,6 +21,7 @@ export function AuthShell({ title, intro, children, footer, suffix }) {
         {children}
       </div>
       {footer && <p className="muted">{footer}</p>}
+      <Link to="/" className="small muted" style={{ textDecoration: 'none' }}>← Back to home</Link>
     </main>
   );
 }
