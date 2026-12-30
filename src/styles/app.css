@@ -58,10 +58,35 @@ button.med-card:active { background: #fbfcfc; }
   .from-files { background: var(--brand); color: #fff; }
   .from-files:hover:not(:disabled) { background: var(--brand-deep); }
 }
+.camera { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border: 0; background: #0b1413; color: #fff; overflow: hidden; }
+.camera[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; animation: fade 0.2s; }
+.camera-bar { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 8px 16px; }
+.camera-tip + .camera-bar { padding: 8px 32px 24px; }
+.camera-btn { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgb(255 255 255 / 14%); color: #fff; }
+.camera-btn:active { transform: scale(0.95); }
+.camera-btn[aria-pressed='true'] { background: #fff; color: var(--ink); }
+.camera-view { position: relative; display: grid; place-items: center; min-height: 0; }
+.camera-view > * { grid-area: 1 / 1; }
+.camera-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.2s; }
+.camera-view video.ready { opacity: 1; }
+.camera-view > p { display: flex; align-items: center; gap: 10px; }
+.camera-problem { display: grid; justify-items: center; gap: 12px; max-width: 38ch; padding: 24px; text-align: center; }
+.camera-problem p { margin-bottom: 8px; color: rgb(255 255 255 / 80%); }
+.camera-problem .link-btn { min-height: 44px; color: #fff; }
+.camera-tip { padding: 12px 16px 4px; text-align: center; font-size: 14px; }
+.shutter { width: 72px; height: 72px; border: 4px solid #0b1413; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #fff; transition: transform 0.15s var(--ease), opacity 0.2s; }
+.shutter:active:not(:disabled) { transform: scale(0.92); }
+.shutter:disabled { opacity: 0.4; }
 .shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .shots li { position: relative; aspect-ratio: 1; }
 .shots img { width: 100%; height: 100%; object-fit: contain; border-radius: var(--radius); background: var(--sunken); transition: opacity 0.3s; }
 .shots.reading img { animation: pulse 1.4s ease-in-out infinite; }
+.progress p { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 8px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.progress progress { display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; background: var(--sunken); overflow: hidden; appearance: none; }
+.progress ::-webkit-progress-bar { background: var(--sunken); }
+.progress ::-webkit-progress-value { border-radius: 3px; background: var(--brand); transition: width 0.3s var(--ease); }
+.progress ::-moz-progress-bar { border-radius: 3px; background: var(--brand); }
+.progress .moving { animation: pulse 1.4s ease-in-out infinite; }
 .shot-remove { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgb(21 33 31 / 78%); color: #fff; }
 .shot-add { display: grid; place-content: center; justify-items: center; gap: 6px; width: 100%; height: 100%; border: 2px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); font-size: 14px; font-weight: 600; }
 .shot-add:hover { border-color: var(--brand); color: var(--brand); }

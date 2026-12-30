@@ -1,16 +1,20 @@
 import { Camera, ImagePlus, ScanLine, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router';
+import CameraView, { canUseCamera } from '../components/CameraView.jsx';
 import MedicineForm, { unitFor } from '../components/MedicineForm.jsx';
 import SavedMedicine from '../components/SavedMedicine.jsx';
 import { Button, Notice, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
-import { readPhoto, releaseWorker, warmUp } from '../agent/reader.js';
+import { download, getProgress } from '../agent/download.js';
+import { prepare, readPhoto, releaseWorker } from '../agent/reader.js';
 import { api, post } from '../lib/api.js';
 import { useTitle } from '../lib/hooks.js';
 import { shrinkPhoto } from '../lib/photos.js';
 
 const MAX_PHOTOS = 3;
+// The shortest time the first bar shows, in ms: with the reader already on the phone, and while it still downloads.
+const BAR_TIME = { ready: 1500, downloading: 3000 };
 
 /** Cuts the printed expiry date out of the photo so it can sit beside the field. */
 async function cropExpiry(url, box) {
@@ -53,16 +57,26 @@ export default function AddMedicine() {
   // The admin can choose an outside AI service instead. Then nothing is read on the phone.
   const onDevice = useRef(null);
   const open = useRef(false);
+  // The first of the two bars. It covers the reader's download, and photos are already being read behind it.
+  const [progress, setProgress] = useState(null); // 0 to 1, null when not shown
+  const bar = useRef({ timer: 0, done: Promise.resolve(), finish: () => {} });
   const [adding, setAdding] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const heading = useRef(null);
 
   useEffect(() => {
-    onDevice.current = api('/scans/reader').then((data) => data.onDevice, () => true);
-    onDevice.current.then((yes) => yes && warmUp());
+    onDevice.current = api('/reader').then((data) => data.onDevice, () => true);
     const started = readings.current;
     open.current = true;
+    onDevice.current.then((yes) => {
+      if (!open.current) return;
+      if (!yes) return;
+      download().catch(() => {}); // A photo tries again and shows the problem.
+      prepare(() => open.current);
+    });
     return () => {
       open.current = false;
+      stopBar();
       request.current?.abort();
       started.clear();
       releaseWorker();
@@ -70,6 +84,31 @@ export default function AddMedicine() {
       urls.current.clear();
     };
   }, []);
+
+  const stopBar = () => {
+    clearInterval(bar.current.timer);
+    bar.current.finish();
+    setProgress(null);
+  };
+  const startBar = async () => {
+    stopBar();
+    let finish;
+    const done = new Promise((resolve) => { finish = resolve; });
+    const mine = { timer: 0, done, finish };
+    bar.current = mine;
+    setProgress(0);
+    let waiting = await onDevice.current;
+    if (bar.current !== mine || !open.current) return;
+    // A failed download must not hold the bar. The reading itself reports the problem.
+    if (waiting) download().catch(() => { waiting = false; });
+    const least = waiting && getProgress() < 1 ? BAR_TIME.downloading : BAR_TIME.ready;
+    const began = performance.now();
+    mine.timer = setInterval(() => {
+      const value = Math.min((performance.now() - began) / least, waiting ? getProgress() : 1);
+      if (value >= 1) stopBar();
+      else setProgress(value);
+    }, 100);
+  };
 
   const startReading = ({ url, blob }) => {
     if (readings.current.has(url)) return;
@@ -90,6 +129,7 @@ export default function AddMedicine() {
     if (chosen.length > room) setError(`You can use up to ${MAX_PHOTOS} photos of one medicine.`);
     // One at a time: several full-size photos open at once can be too much for a phone.
     setAdding(true);
+    startBar();
     for (const file of chosen.slice(0, room)) {
       const blob = await shrinkPhoto(file);
       if (!open.current) return;
@@ -101,6 +141,11 @@ export default function AddMedicine() {
     setAdding(false);
   };
 
+  // Browsers allow the camera in a page only over https. Without it, the phone's camera app opens.
+  const openCamera = () => (canUseCamera() ? setCameraOpen(true) : camera.current.click());
+  // Same rule as .touch-only in app.css.
+  const addSide = () => (window.matchMedia('(hover: hover) and (pointer: fine)').matches ? files.current.click() : openCamera());
+
   const read = async () => {
     setStage('reading');
     setError('');
@@ -111,6 +156,7 @@ export default function AddMedicine() {
     try {
       photos.forEach(startReading);
       const looks = await Promise.all(photos.map(({ url }) => readings.current.get(url)));
+      await bar.current.done;
       if (controller.signal.aborted) return;
       if (looks.every(Boolean)) agentLines = looks;
     } catch (failure) {
@@ -141,6 +187,7 @@ export default function AddMedicine() {
   };
 
   const reset = () => {
+    stopBar();
     readings.current.clear();
     releaseWorker();
     setPhotos([]);
@@ -219,10 +266,20 @@ export default function AddMedicine() {
   }
 
   const reading = stage === 'reading';
+  const gettingReady = progress !== null;
+  const step = gettingReady ? 'Uploading your photo' : 'Reading the medicine';
   return (
     <main className="page narrow">
       <div className="page-head"><h1>Add medicine</h1></div>
       {inputs}
+      {cameraOpen && (
+        <CameraView
+          onClose={() => setCameraOpen(false)}
+          onPhoto={(file) => { setCameraOpen(false); addFiles([file]); }}
+          onChoose={() => { setCameraOpen(false); files.current.click(); }}
+          onPhoneCamera={() => { setCameraOpen(false); camera.current.click(); }}
+        />
+      )}
       {photos.length === 0 ? (
         <div
           className={`drop ${dragging ? 'over' : ''}`}
@@ -234,7 +291,7 @@ export default function AddMedicine() {
           <h2>Photograph the side with the expiry date</h2>
           <p className="muted">If the name is on the other side, add a second photo. Tilt foil strips slightly to avoid glare.</p>
           <div className="row wrap" style={{ justifyContent: 'center' }}>
-            <Button className="touch-only" onClick={() => camera.current.click()}><Camera size={18} /> Take a photo</Button>
+            <Button className="touch-only" onClick={openCamera}><Camera size={18} /> Take a photo</Button>
             <Button className="from-files" variant="plain" onClick={() => files.current.click()}><ImagePlus size={18} /> Choose photos</Button>
           </div>
         </div>
@@ -248,14 +305,20 @@ export default function AddMedicine() {
               </li>
             ))}
             {!reading && photos.length < MAX_PHOTOS && (
-              <li><button type="button" className="shot-add" onClick={() => files.current.click()}><ImagePlus size={22} aria-hidden="true" /> Another side</button></li>
+              <li><button type="button" className="shot-add" onClick={addSide}><ImagePlus size={22} aria-hidden="true" /> Another side</button></li>
             )}
           </ul>
+          {(reading || gettingReady) && (
+            <div className="progress">
+              <p><span>{step}</span>{gettingReady && <span>{Math.floor(progress * 100)}%</span>}</p>
+              <progress className={gettingReady ? '' : 'moving'} max="1" value={gettingReady ? progress : 1} aria-label={step} />
+            </div>
+          )}
           <div className="row wrap">
-            <Button busy={reading || adding} onClick={read}>{reading ? 'Reading the pack' : 'Read this medicine'}</Button>
+            <Button busy={reading || adding} onClick={read}>{reading ? 'Please wait' : 'Read this medicine'}</Button>
             {reading && <Button variant="quiet" onClick={() => { request.current?.abort(); setStage('capture'); }}>Cancel</Button>}
           </div>
-          <p className="sr-only" role="status">{reading ? 'Reading the pack' : ''}</p>
+          <p className="sr-only" role="status">{reading ? step : ''}</p>
         </div>
       )}
       {error && <p className="error-text" role="alert" style={{ marginTop: 16 }}>{error}</p>}

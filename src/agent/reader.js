@@ -1,5 +1,5 @@
 // Talks to the worker that reads photos. One photo at a time, and the worker is closed afterwards to give its memory back.
-import { FILES } from './files.js';
+import { download } from './download.js';
 
 const TIMEOUT = 90_000;
 const LONG_SIDE = 1600;
@@ -72,6 +72,7 @@ export function readPhoto(blob, wanted = () => true) {
   };
   const result = queue.then(async () => {
     if (!wanted()) throw new Error('Reading was stopped.');
+    await download();
     try {
       return await attempt();
     } catch (error) {
@@ -86,14 +87,12 @@ export function readPhoto(blob, wanted = () => true) {
   return result;
 }
 
-let downloads = null;
-/** Downloads the models while the user takes the photo. The browser keeps the files, and nothing stays in memory. */
-export function warmUp() {
-  downloads ??= (async () => {
-    for (const url of Object.values(FILES)) {
-      const reader = (await fetch(url)).body?.getReader();
-      while (reader && !(await reader.read()).done);
-    }
-  })().catch(() => { downloads = null; });
-  return downloads;
+/** Starts the reader while the user is still taking the photo. Skipped on phones with little memory. */
+export function prepare(wanted) {
+  const { deviceMemory } = navigator;
+  if (!(deviceMemory >= 4)) return;
+  queue = queue.then(async () => {
+    await download();
+    if (wanted() && !worker) await ask({ id: ++nextId, threads: threads() }, []);
+  }).catch(() => {}); // The photo itself tries again.
 }
