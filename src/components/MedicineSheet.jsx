@@ -84,7 +84,7 @@ export default function MedicineSheet({ medicine, defaultDays, onChange, onRemov
           <div className="stack">
             <span className={`tag ${finished ? '' : bucketOf(medicine.daysLeft)}`} style={{ justifySelf: 'start' }}>{finished ? 'Finished' : daysLeftText(medicine.daysLeft)}</span>
             {medicine.images.length > 0 && (
-              <div className="sheet-photos">{medicine.images.map((id, i) => <img key={id} src={imageUrl(id)} alt={`${medicine.name}, photo ${i + 1}`} />)}</div>
+              <div className="sheet-photos">{medicine.images.map((id, i) => <img key={id} src={imageUrl(id)} crossOrigin="use-credentials" alt={`${medicine.name}, photo ${i + 1}`} />)}</div>
             )}
             {!finished && (
               <div className="use-box">

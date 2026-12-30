@@ -4,14 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "node scripts/fix-clipper.mjs",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "agent:check": "node scripts/check-agent.js",
+    "agent:try": "node scripts/try-agent.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^6.0.1",
-    "@gutenye/ocr-common": "^1.4.9",
     "lucide-react": "^1.96.0",
     "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.4.0",
+    "sharp": "^0.35.6",
     "vite": "^8.4.6"
   }
 }

@@ -1,15 +1,10 @@
-// MedShelf's own reading agent. Runs right in the user's browser — needs no API key and zero server RAM.
-import { readText, releaseWorker, warmupAgent } from './reader.js';
+// Decides how closely to look at a photo, and what the lines found in it add up to.
 import { findName, namesMatch, parsePack } from './parse.js';
-
-export const AGENT = 'medshelf-agent';
-export { releaseWorker, warmupAgent };
 
 const DATE_AREA = /exp|mf[gd]|manufactur|pkd|use\s*by|batch|b\.?\s*no|\d{1,2}[/.-](?:20)?\d{2}(?!\d)/i;
 
 /** The part of the photo that holds these lines, with some room around it. */
 function around(lines, room) {
-  if (!lines.length) return null;
   const edge = (side, pick) => pick(...lines.map((line) => line.box[side]));
   return {
     left: Math.max(0, edge('left', Math.min) - room), right: Math.min(1, edge('right', Math.max) + room),
@@ -17,21 +12,25 @@ function around(lines, room) {
   };
 }
 
-/** Looks at one photo: the whole of it, then closer at the text, then at the dates if those two disagree. */
-async function look(photo, read) {
-  const first = await read(photo, {});
-  const words = first.filter((line) => line.score > 0.7 && line.text.length > 2);
-  if (!words.length) return [first];
-  const looks = [first, await read(photo, { area: around(words, 0.03), enhance: true })];
+/**
+ * Looks at one photo. Two models read it, and when they agree on the expiry date and one also found the
+ * manufacturing date, that is enough.
+ * Otherwise it looks once more, closer. Returns up to three lists of lines.
+ */
+export async function look(photo, read) {
+  const { best, quick } = await read(photo);
+  const looks = [best, quick];
+  const words = best.filter((line) => line.score > 0.7 && line.text.length > 2);
+  if (!words.length) return looks;
   const [a, b] = looks.map((lines) => parsePack([{ photo: 0, lines }]).fields);
-  if (a.expiryDate !== b.expiryDate || a.manufactureDate !== b.manufactureDate) {
-    const area = around(words.filter((line) => DATE_AREA.test(line.text)), 0.05);
-    if (area) looks.push(await read(photo, { area }));
-  }
-  return looks;
+  const clear = findName(best)?.clear;
+  if (a.expiryDate && a.expiryDate === b.expiryDate && a.manufactureDate) return looks;
+  const dates = words.filter((line) => DATE_AREA.test(line.text));
+  const close = await read(photo, { area: around(clear && dates.length ? dates : words, 0.04) });
+  return [...looks, close.best];
 }
 
-/** Evaluates multi-look OCR lines into medicine fields + confidence flags. */
+/** What the looks at all photos of one pack add up to. The server decides with its own copy of this. */
 export function evaluateSeen(seen) {
   const pages = seen.flatMap((looks, photo) => looks.map((lines) => ({ photo, lines })));
   const result = parsePack(pages);
@@ -49,15 +48,4 @@ export function evaluateSeen(seen) {
     return names.length === 2 && names.every((name) => name?.clear && namesMatch(name.text, fields.name));
   });
   return { ...result, nameClear: nameSure, sure: result.isMedicine && nameSure && !fields.needsCheck };
-}
-
-/** Reads photos of one medicine right on this device. Returns both `seen` lines (for server verification) and parsed result. */
-export async function runAgent(photos, read = readText) {
-  const seen = [];
-  try {
-    for (const photo of photos) seen.push(await look(photo, read));
-    return { ...evaluateSeen(seen), seen };
-  } finally {
-    if (read === readText) releaseWorker();
-  }
 }

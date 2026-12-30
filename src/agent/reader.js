@@ -1,76 +1,99 @@
-// Browser Web Worker wrapper for MedShelf's OCR agent.
-// Frees 100% of WASM/OpenCV/ONNX memory after each medicine scan via worker.terminate().
-const TIMEOUT = 120_000;
+// Talks to the worker that reads photos. One photo at a time, and the worker is closed afterwards to give its memory back.
+import { FILES } from './files.js';
+
+const TIMEOUT = 90_000;
+const LONG_SIDE = 1600;
 let worker = null;
 let nextId = 0;
 let queue = Promise.resolve();
-let warmed = false;
-const waiting = new Map();
+let waiting = null;
+let oneThread = false;
 
-/** Stops the worker immediately so the phone reclaims all WASM/OpenCV/ONNX memory. */
-export function releaseWorker() {
+/** Several cores read about twice as fast. Browsers allow it only with the COOP and COEP headers (vercel.json). */
+function threads() {
+  if (oneThread || !globalThis.crossOriginIsolated) return 1;
+  const most = (navigator.deviceMemory ?? 4) <= 2 ? 2 : 4;
+  return Math.max(1, Math.min(most, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+}
+
+/** Closes the worker, which gives all its memory back to the phone at once. */
+export function releaseWorker(reason = new Error('Reading was stopped.')) {
   worker?.terminate();
   worker = null;
-  for (const { reject } of waiting.values()) reject(new Error('The reader was restarted.'));
-  waiting.clear();
+  waiting?.reject(reason);
+  waiting = null;
 }
 
-function getWorker() {
-  if (worker) return worker;
-  const started = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-  started.onmessage = ({ data: { id, lines, error } }) => {
-    const job = waiting.get(id);
-    waiting.delete(id);
-    if (error) job?.reject(new Error(error));
-    else job?.resolve(lines);
-  };
-  started.onerror = (event) => {
-    if (worker === started) {
-      const reason = new Error(event.message || 'The reader worker failed.');
-      worker = null;
-      started.terminate();
-      for (const { reject } of waiting.values()) reject(reason);
-      waiting.clear();
+function ask(message, transfer) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => releaseWorker(new Error('Reading the photo took too long.')), TIMEOUT);
+    const settle = (done) => (value) => { clearTimeout(timer); waiting = null; done(value); };
+    waiting = { id: message.id, resolve: settle(resolve), reject: settle(reject) };
+    if (!worker) {
+      worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data: { id, looks, error } }) => {
+        if (waiting?.id !== id) return;
+        if (error) waiting.reject(Object.assign(new Error(error), { inWorker: true }));
+        else waiting.resolve(looks);
+      };
+      worker.onerror = (event) => waiting?.reject(Object.assign(new Error(event.message || 'The photo reader stopped.'), { inWorker: true }));
     }
-  };
-  worker = started;
-  return started;
-}
-
-/**
- * Prefetches the model and WASM files into the browser HTTP cache while the user takes a photo,
- * without allocating any WASM/ONNX RAM until the user actually clicks Read.
- */
-export function warmupAgent() {
-  if (warmed) return Promise.resolve();
-  warmed = true;
-  const urls = [
-    '/ort/ort-wasm-simd-threaded.wasm',
-    '/models/ch_PP-OCRv4_det_infer.onnx',
-    '/models/ch_PP-OCRv4_rec_infer.onnx',
-    '/models/ppocr_keys_v1.txt',
-  ];
-  return Promise.allSettled(
-    urls.map((url) => fetch(url, { cache: 'force-cache' }).then((res) => res.arrayBuffer())),
-  ).then(() => {});
-}
-
-/** Text lines found in a photo (Blob). Runs one job at a time inside the Web Worker. */
-export function readText(photo, { area, enhance = false } = {}) {
-  const run = () => new Promise((resolve, reject) => {
-    const id = ++nextId;
-    const timer = setTimeout(() => {
-      const reason = new Error('Reading the photo took too long.');
-      worker?.terminate();
-      worker = null;
-      for (const { reject: fail } of waiting.values()) fail(reason);
-      waiting.clear();
-    }, TIMEOUT);
-    const settle = (done) => (value) => { clearTimeout(timer); done(value); };
-    waiting.set(id, { resolve: settle(resolve), reject: settle(reject) });
-    getWorker().postMessage({ id, photo, area, enhance });
+    worker.postMessage(message, transfer);
   });
-  const result = queue.then(run);
+}
+
+/** The photo's pixels. Photos were already made small when they were added, so this is at most about 8 MB. */
+async function pixelsOf(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const picture = new Image();
+    picture.src = url;
+    await picture.decode();
+    const scale = Math.min(1, LONG_SIDE / Math.max(picture.naturalWidth, picture.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(32, Math.round(picture.naturalWidth * scale));
+    canvas.height = Math.max(32, Math.round(picture.naturalHeight * scale));
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height);
+    canvas.width = 0; // Safari keeps the memory of a canvas until it is made empty.
+    return { data, width, height };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** The looks at one photo: lists of the lines of text found. wanted() is asked again when the photo's turn comes. */
+export function readPhoto(blob, wanted = () => true) {
+  const attempt = async () => {
+    const image = await pixelsOf(blob);
+    if (!wanted()) throw new Error('Reading was stopped.'); // No worker may start after the page is left.
+    return ask({ id: ++nextId, threads: threads(), image }, [image.data.buffer]);
+  };
+  const result = queue.then(async () => {
+    if (!wanted()) throw new Error('Reading was stopped.');
+    try {
+      return await attempt();
+    } catch (error) {
+      if (!error.inWorker) throw error;
+      // Usually too little memory. A fresh worker on one core needs the least.
+      releaseWorker();
+      oneThread = true;
+      return attempt();
+    }
+  });
   queue = result.catch(() => {});
   return result;
+}
+
+let downloads = null;
+/** Downloads the models while the user takes the photo. The browser keeps the files, and nothing stays in memory. */
+export function warmUp() {
+  downloads ??= (async () => {
+    for (const url of Object.values(FILES)) {
+      const reader = (await fetch(url)).body?.getReader();
+      while (reader && !(await reader.read()).done);
+    }
+  })().catch(() => { downloads = null; });
+  return downloads;
 }

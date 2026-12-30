@@ -9,7 +9,7 @@ export default function MedicineCard({ medicine, image, onOpen }) {
   const Tag = onOpen ? 'button' : 'div';
   return (
     <Tag type={onOpen ? 'button' : undefined} className={`med-card spotlight ${tone}`} data-flip={medicine.id} onClick={onOpen}>
-      <span className="med-photo">{image ? <img src={image} alt="" loading="lazy" decoding="async" /> : <Pill size={24} aria-hidden="true" />}</span>
+      <span className="med-photo">{image ? <img src={image} crossOrigin="use-credentials" alt="" loading="lazy" decoding="async" /> : <Pill size={24} aria-hidden="true" />}</span>
       <span className="med-main">
         <strong className="med-name">{medicine.name}</strong>
         <span className="med-sub">{[finished ? null : quantityText(medicine), medicine.location, medicine.batchNo && `Batch ${medicine.batchNo}`].filter(Boolean).join(' · ') || 'No stock left'}</span>

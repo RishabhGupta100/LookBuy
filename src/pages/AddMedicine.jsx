@@ -5,7 +5,7 @@ import MedicineForm, { unitFor } from '../components/MedicineForm.jsx';
 import SavedMedicine from '../components/SavedMedicine.jsx';
 import { Button, Notice, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
-import { releaseWorker, runAgent, warmupAgent } from '../agent/index.js';
+import { readPhoto, releaseWorker, warmUp } from '../agent/reader.js';
 import { api, post } from '../lib/api.js';
 import { useTitle } from '../lib/hooks.js';
 import { shrinkPhoto } from '../lib/photos.js';
@@ -48,17 +48,39 @@ export default function AddMedicine() {
   const files = useRef(null);
   const request = useRef(null);
   const urls = useRef(new Set());
+  // Reading starts as soon as a photo is added, so most of the wait is over when the button is pressed. url -> lines found
+  const readings = useRef(new Map());
+  // The admin can choose an outside AI service instead. Then nothing is read on the phone.
+  const onDevice = useRef(null);
+  const open = useRef(false);
+  const [adding, setAdding] = useState(false);
   const heading = useRef(null);
 
   useEffect(() => {
-    warmupAgent();
+    onDevice.current = api('/scans/reader').then((data) => data.onDevice, () => true);
+    onDevice.current.then((yes) => yes && warmUp());
+    const started = readings.current;
+    open.current = true;
     return () => {
+      open.current = false;
       request.current?.abort();
+      started.clear();
       releaseWorker();
       urls.current.forEach((url) => URL.revokeObjectURL(url));
       urls.current.clear();
     };
   }, []);
+
+  const startReading = ({ url, blob }) => {
+    if (readings.current.has(url)) return;
+    const looks = onDevice.current.then((yes) => (yes ? readPhoto(blob, () => readings.current.has(url)) : null));
+    looks.catch(() => {}); // Shown when the user presses Read.
+    readings.current.set(url, looks);
+  };
+  const removePhoto = (url) => {
+    readings.current.delete(url);
+    setPhotos((current) => current.filter((photo) => photo.url !== url));
+  };
 
   const addFiles = async (list) => {
     setError('');
@@ -66,15 +88,17 @@ export default function AddMedicine() {
     if (!chosen.length) return list.length && setError('Choose a photo: JPG, PNG or WebP.');
     const room = MAX_PHOTOS - photos.length;
     if (chosen.length > room) setError(`You can use up to ${MAX_PHOTOS} photos of one medicine.`);
-    const ready = await Promise.all(
-      chosen.slice(0, room).map(async (file) => {
-        const blob = await shrinkPhoto(file);
-        const url = URL.createObjectURL(blob);
-        urls.current.add(url);
-        return { url, blob };
-      }),
-    );
-    setPhotos((current) => [...current, ...ready].slice(0, MAX_PHOTOS));
+    // One at a time: several full-size photos open at once can be too much for a phone.
+    setAdding(true);
+    for (const file of chosen.slice(0, room)) {
+      const blob = await shrinkPhoto(file);
+      if (!open.current) return;
+      const photo = { url: URL.createObjectURL(blob), blob };
+      urls.current.add(photo.url);
+      setPhotos((current) => [...current, photo].slice(0, MAX_PHOTOS));
+      startReading(photo);
+    }
+    setAdding(false);
   };
 
   const read = async () => {
@@ -85,13 +109,16 @@ export default function AddMedicine() {
     let agentLines = null;
     let agentError = '';
     try {
-      const own = await runAgent(photos.map(({ blob }) => blob));
+      photos.forEach(startReading);
+      const looks = await Promise.all(photos.map(({ url }) => readings.current.get(url)));
       if (controller.signal.aborted) return;
-      agentLines = own.seen;
+      if (looks.every(Boolean)) agentLines = looks;
     } catch (failure) {
       if (controller.signal.aborted) return;
-      agentError = failure?.message || 'Browser reader failed.';
+      readings.current.clear();
+      agentError = failure?.message || 'The photo reader failed.';
     }
+    releaseWorker();
     const body = new FormData();
     photos.forEach(({ blob }, i) => body.append('photos', blob, `photo-${i + 1}.jpg`));
     if (agentLines) body.append('agentLines', JSON.stringify(agentLines));
@@ -114,6 +141,8 @@ export default function AddMedicine() {
   };
 
   const reset = () => {
+    readings.current.clear();
+    releaseWorker();
     setPhotos([]);
     setScan(null);
     setError('');
@@ -215,7 +244,7 @@ export default function AddMedicine() {
             {photos.map(({ url }, i) => (
               <li key={url}>
                 <img src={url} alt={`Photo ${i + 1}`} />
-                {!reading && <button type="button" className="shot-remove" aria-label={`Remove photo ${i + 1}`} onClick={() => setPhotos(photos.filter((photo) => photo.url !== url))}><X size={16} /></button>}
+                {!reading && <button type="button" className="shot-remove" aria-label={`Remove photo ${i + 1}`} onClick={() => removePhoto(url)}><X size={16} /></button>}
               </li>
             ))}
             {!reading && photos.length < MAX_PHOTOS && (
@@ -223,8 +252,8 @@ export default function AddMedicine() {
             )}
           </ul>
           <div className="row wrap">
-            <Button busy={reading} onClick={read}>{reading ? 'Reading the pack' : 'Read this medicine'}</Button>
-            {reading && <Button variant="quiet" onClick={() => { request.current?.abort(); releaseWorker(); setStage('capture'); }}>Cancel</Button>}
+            <Button busy={reading || adding} onClick={read}>{reading ? 'Reading the pack' : 'Read this medicine'}</Button>
+            {reading && <Button variant="quiet" onClick={() => { request.current?.abort(); setStage('capture'); }}>Cancel</Button>}
           </div>
           <p className="sr-only" role="status">{reading ? 'Reading the pack' : ''}</p>
         </div>
