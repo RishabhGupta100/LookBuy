@@ -1,4 +1,4 @@
-.who { display: grid; text-align: right; line-height: 1.3; }
+.signed-in { display: grid; text-align: right; line-height: 1.3; }
 .admin-tools { flex: 0 1 460px; }
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 24px 0; }

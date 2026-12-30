@@ -86,7 +86,7 @@ export default function AdminApp() {
             {sections.map(({ path, label }) => <NavLink key={path} to={`/admin${path && `/${path}`}`} end={!path}>{label}</NavLink>)}
           </Tabs>
           <div className="topbar-end">
-            <span className="who"><strong>{admin.name}</strong><span className="muted small">{admin.roleLabel}</span></span>
+            <span className="signed-in"><strong>{admin.name}</strong><span className="muted small">{admin.roleLabel}</span></span>
             <button type="button" className="icon-btn" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={19} /></button>
           </div>
         </div>

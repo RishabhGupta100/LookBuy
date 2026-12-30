@@ -33,7 +33,7 @@ const PLACES = [
   ['Homes', 'Keep the family medicine box in order, including the strip someone opened last year and put back.'],
 ];
 const PRIVACY = [
-  ['Your photos stay in your account', 'Other MedShelf users cannot open them. Our own reader looks at the pack, and an outside AI service may help only when it is unsure.'],
+  ['Your photos stay in your account', 'Other MedShelf users cannot open them. The pack is read by our own reader or, when that is switched on, by an outside AI service.'],
   ['No patient records', 'MedShelf keeps medicines, quantities and dates. It never asks who a medicine is for.'],
   ['Delete everything, any time', 'Deleting your account removes your medicines, photos and reminders for good.'],
 ];
