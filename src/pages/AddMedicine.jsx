@@ -5,6 +5,7 @@ import MedicineForm, { unitFor } from '../components/MedicineForm.jsx';
 import SavedMedicine from '../components/SavedMedicine.jsx';
 import { Button, Notice, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
+import { releaseWorker, runAgent, warmupAgent } from '../agent/index.js';
 import { api, post } from '../lib/api.js';
 import { useTitle } from '../lib/hooks.js';
 import { shrinkPhoto } from '../lib/photos.js';
@@ -49,10 +50,14 @@ export default function AddMedicine() {
   const urls = useRef(new Set());
   const heading = useRef(null);
 
-  useEffect(() => () => {
-    request.current?.abort();
-    urls.current.forEach((url) => URL.revokeObjectURL(url));
-    urls.current.clear();
+  useEffect(() => {
+    warmupAgent();
+    return () => {
+      request.current?.abort();
+      releaseWorker();
+      urls.current.forEach((url) => URL.revokeObjectURL(url));
+      urls.current.clear();
+    };
   }, []);
 
   const addFiles = async (list) => {
@@ -75,11 +80,24 @@ export default function AddMedicine() {
   const read = async () => {
     setStage('reading');
     setError('');
-    request.current = new AbortController();
+    const controller = new AbortController();
+    request.current = controller;
+    let agentLines = null;
+    let agentError = '';
+    try {
+      const own = await runAgent(photos.map(({ blob }) => blob));
+      if (controller.signal.aborted) return;
+      agentLines = own.seen;
+    } catch (failure) {
+      if (controller.signal.aborted) return;
+      agentError = failure?.message || 'Browser reader failed.';
+    }
     const body = new FormData();
     photos.forEach(({ blob }, i) => body.append('photos', blob, `photo-${i + 1}.jpg`));
+    if (agentLines) body.append('agentLines', JSON.stringify(agentLines));
+    if (agentError) body.append('agentError', agentError.slice(0, 200));
     try {
-      const result = await api('/scans', { method: 'POST', body, signal: request.current.signal });
+      const result = await api('/scans', { method: 'POST', body, signal: controller.signal });
       const { fields } = result;
       let crop = null;
       if (fields?.expiryBox) crop = await cropExpiry(photos[fields.expiryPhoto].url, fields.expiryBox).catch(() => null);
@@ -206,7 +224,7 @@ export default function AddMedicine() {
           </ul>
           <div className="row wrap">
             <Button busy={reading} onClick={read}>{reading ? 'Reading the pack' : 'Read this medicine'}</Button>
-            {reading && <Button variant="quiet" onClick={() => { request.current?.abort(); setStage('capture'); }}>Cancel</Button>}
+            {reading && <Button variant="quiet" onClick={() => { request.current?.abort(); releaseWorker(); setStage('capture'); }}>Cancel</Button>}
           </div>
           <p className="sr-only" role="status">{reading ? 'Reading the pack' : ''}</p>
         </div>

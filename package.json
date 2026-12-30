@@ -4,13 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/fix-clipper.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^6.0.1",
+    "@gutenye/ocr-common": "^1.4.9",
     "lucide-react": "^1.96.0",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.5"
