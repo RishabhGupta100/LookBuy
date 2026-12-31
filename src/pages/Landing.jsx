@@ -1,23 +1,18 @@
-import { Bell, BellRing, Camera, CircleAlert, Hash, Mail, Plus, User } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router';
 import { ArrowDown, BellRing, Camera, CircleAlert, Hash, Mail, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import Blister from '../components/Blister.jsx';
 import BottomNav from '../components/BottomNav.jsx';
 import MedicineCard from '../components/MedicineCard.jsx';
+import ScanDemo, { exampleScan } from '../components/ScanDemo.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
-import ScanDemo, { exampleScan } from '../components/ScanDemo.jsx';
-import { Accordion, LoadError, Logo } from '../components/ui.jsx';
-import { Accordion } from '../components/ui.jsx';
+import { Accordion, LoadError } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { api, imageUrl } from '../lib/api.js';
 import { BUCKETS, bucketOf, fullDate, packDate } from '../lib/dates.js';
 import '../styles/landing.css';
-import { trackSpotlight, useCompactHeader, useLoad, useReflow, useReveal, useTitle } from '../lib/hooks.js';
-import { trackSpotlight, useReflow, useReveal, useTitle } from '../lib/hooks.js';
+import { trackSpotlight, useLoad, useReflow, useReveal, useTitle } from '../lib/hooks.js';
 
 const EXAMPLES = [
   ['Cetirizine 10', -4, 3, 'strips', 'Cabinet B'],
@@ -257,125 +252,89 @@ export default function Landing() {
   const startLabel = user ? 'Open my shelf' : 'Start your shelf';
   return (
     <>
-      <header className={`topbar landing-topbar ${compact ? 'compact' : ''}`}>
-        <div className="topbar-inner">
-          <Logo />
-          {user === undefined ? (
-            <nav className="landing-nav" aria-hidden="true" />
-          ) : user ? (
-            <nav className="landing-nav" aria-label="App navigation">
-              <NavLink to="/" end className="active">Home</NavLink>
-              <NavLink to="/shelf">Shelf</NavLink>
-              <NavLink to="/reminders">Reminders</NavLink>
-              <NavLink to="/settings">Settings</NavLink>
-              <NavLink to="/profile">Profile</NavLink>
-            </nav>
-          ) : (
-            <nav className="landing-nav" aria-label="On this page">
-              <a href="#how">How it works</a>
-              <a href="#reminders">Reminders</a>
-              <a href="#who">Who it is for</a>
-              <a href="#faq">Questions</a>
-            </nav>
-          )}
-          <div className="topbar-end">
-            {user === undefined ? null : user ? (
-              <>
-                <Link className="btn btn-primary desktop-only" to="/add"><Plus size={18} /> Add medicine</Link>
-                <Link to="/reminders" className="icon-btn bell-btn" aria-label="Reminders" title="Reminders">
-                  <Bell size={19} strokeWidth={2.2} />
-                </Link>
-              </>
-            ) : (
-              <Link className="btn login-pill" to="/login"><User size={18} strokeWidth={2.2} aria-hidden="true" /> Login</Link>
-            )}
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
       <main ref={page} className="landing-main">
-        <SiteHeader />
-        <main ref={page}>
-          <section className="hero">
-            <div className="landing-wrap hero-grid">
-              <div className="hero-text">
-                <h1>Know what expires before it does</h1>
-                <p>Photograph a medicine pack. MedShelf reads the name and dates, keeps your shelf in order, and reminds you in time to use or return it.</p>
-                <div className="hero-actions">
-                  <Link className="btn btn-light btn-large" to={start}><Camera size={20} /> {startLabel}</Link>
-                  <a className="btn btn-ghost btn-large" href="#how">See how it works</a>
-                </div>
+        <section className="hero">
+          <div className="landing-wrap hero-grid">
+            <div className="hero-text">
+              <h1>Know what expires before it does</h1>
+              <p>Photograph a medicine pack. MedShelf reads the name and dates, keeps your shelf in order, and reminds you in time to use or return it.</p>
+              <div className="hero-actions">
+                <Link className="btn btn-light btn-large" to={start}><Camera size={20} /> {startLabel}</Link>
+                <a className="btn btn-ghost btn-large" href="#how">See how it works</a>
               </div>
-              <ScanDemo {...scan} />
             </div>
-            <a className="scroll-cue" href="#find" aria-label="Scroll down"><ArrowDown size={20} strokeWidth={1.8} aria-hidden="true" /></a>
-          </section>
-          <div className="landing-wrap">
-            <FindBand />
-            <section className="steps" aria-labelledby="how">
-              <h2 id="how">From pack to reminder in three steps</h2>
-              <ol>
-                {STEPS.map(([Icon, title, text], i) => (
-                  <li key={title} className="reveal-item step-card" style={{ '--i': i }}>
-                    <div className="step-card-head">
-                      <span className="step-icon"><Icon size={25} strokeWidth={1.8} aria-hidden="true" /></span>
-                      <span className="step-number">0{i + 1}</span>
-                    </div>
-                    <h3>{title}</h3>
-                    <p className="muted">{text}</p>
-                  </li>
-                ))}
-              </ol>
-            </section>
-            <ShelfDemo
-              medicines={hasShelf ? shelfData.medicines : shelf}
-              today={hasShelf ? shelfData.today : iso(0)}
-              isDemo={!hasShelf}
-              loading={shelfPreviewLoading}
-              error={user && shelfError && !shelfData ? shelfError : null}
-              onRetry={reloadShelf}
-            />
-            <UnclearDate expires={scan.expires} />
-            <ReminderDemo iso={iso} {...reminderPreview} />
+            <ScanDemo {...scan} />
           </div>
-          <section className="who" aria-labelledby="who">
-            <div className="landing-wrap">
-              <h2 id="who">For any shelf with medicine on it</h2>
-              <dl>
-                {PLACES.map(([place, text], i) => (
-                  <div key={place} className="reveal-item" style={{ '--i': i }}>
-                    <dt>{place}</dt>
-                    <dd className="muted">{text}</dd>
+          <a className="scroll-cue" href="#find" aria-label="Scroll down"><ArrowDown size={20} strokeWidth={1.8} aria-hidden="true" /></a>
+        </section>
+        <div className="landing-wrap">
+          <FindBand />
+          <section className="steps" aria-labelledby="how">
+            <h2 id="how">From pack to reminder in three steps</h2>
+            <ol>
+              {STEPS.map(([Icon, title, text], i) => (
+                <li key={title} className="reveal-item step-card" style={{ '--i': i }}>
+                  <div className="step-card-head">
+                    <span className="step-icon"><Icon size={25} strokeWidth={1.8} aria-hidden="true" /></span>
+                    <span className="step-number">0{i + 1}</span>
                   </div>
-                ))}
-              </dl>
-            </div>
+                  <h3>{title}</h3>
+                  <p className="muted">{text}</p>
+                </li>
+              ))}
+            </ol>
           </section>
+          <ShelfDemo
+            medicines={hasShelf ? shelfData.medicines : shelf}
+            today={hasShelf ? shelfData.today : iso(0)}
+            isDemo={!hasShelf}
+            loading={shelfPreviewLoading}
+            error={user && shelfError && !shelfData ? shelfError : null}
+            onRetry={reloadShelf}
+          />
+          <UnclearDate expires={scan.expires} />
+          <ReminderDemo iso={iso} {...reminderPreview} />
+        </div>
+        <section className="who" aria-labelledby="who">
           <div className="landing-wrap">
-            <section className="privacy" aria-labelledby="privacy">
-              <h2 id="privacy">Your stock is your business</h2>
-              <ul>
-                {PRIVACY.map(([title, text], i) => (
-                  <li key={title} className="reveal-item" style={{ '--i': i }}>
-                    <h3>{title}</h3>
-                    <p className="muted">{text}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <section className="faq" aria-labelledby="faq">
-              <h2 id="faq">Good to know</h2>
-              <div>{QUESTIONS.map(([question, answer]) => <Accordion key={question} title={question}><p className="muted">{answer}</p></Accordion>)}</div>
-            </section>
+            <h2 id="who">For any shelf with medicine on it</h2>
+            <dl>
+              {PLACES.map(([place, text], i) => (
+                <div key={place} className="reveal-item" style={{ '--i': i }}>
+                  <dt>{place}</dt>
+                  <dd className="muted">{text}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <section className="closing">
-            <div className="landing-wrap">
-              <h2>Start with the medicine nearest to you</h2>
-              <Link className="btn btn-light btn-large" to={start}><Camera size={20} /> {startLabel}</Link>
-            </div>
+        </section>
+        <div className="landing-wrap">
+          <section className="privacy" aria-labelledby="privacy">
+            <h2 id="privacy">Your stock is your business</h2>
+            <ul>
+              {PRIVACY.map(([title, text], i) => (
+                <li key={title} className="reveal-item" style={{ '--i': i }}>
+                  <h3>{title}</h3>
+                  <p className="muted">{text}</p>
+                </li>
+              ))}
+            </ul>
           </section>
-        </main>
-        <SiteFooter />
-        {user && <BottomNav />}
-      </>
-      );
+          <section className="faq" aria-labelledby="faq">
+            <h2 id="faq">Good to know</h2>
+            <div>{QUESTIONS.map(([question, answer]) => <Accordion key={question} title={question}><p className="muted">{answer}</p></Accordion>)}</div>
+          </section>
+        </div>
+        <section className="closing">
+          <div className="landing-wrap">
+            <h2>Start with the medicine nearest to you</h2>
+            <Link className="btn btn-light btn-large" to={start}><Camera size={20} /> {startLabel}</Link>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+      {user && <BottomNav />}
+    </>
+  );
 }
