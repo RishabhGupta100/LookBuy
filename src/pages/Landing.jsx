@@ -75,7 +75,7 @@ function ShelfDemo({ medicines, today, isDemo, loading, error, onRetry }) {
       if (!entry.isIntersecting) return;
       entry.target.classList.add('seen');
       observer.unobserve(entry.target);
-    }), { threshold: 0.12 });
+    }), { threshold: 0.15 });
     items.forEach((item) => observer.observe(item));
     return () => observer.disconnect();
   }, [loading, revealSignature, error]);
@@ -254,7 +254,7 @@ export default function Landing() {
           </div>
         </div>
       </header>
-      <main ref={page}>
+      <main ref={page} className="landing-main">
         <section className="hero">
           <div className="landing-wrap hero-grid">
             <div className="hero-text">
