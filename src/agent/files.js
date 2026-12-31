@@ -9,7 +9,7 @@ export const FILES = { wasm, find, quick, careful };
 /** Download sizes in bytes as a server compresses them. Only the progress bar uses these. */
 export const SIZES = { wasm: 3_880_000, find: 850_000, quick: 1_050_000, careful: 3_500_000 };
 // While developing, names do not change with content. Raise this number after changing a model.
-const STORE = 'medshelf-reader-1';
+const STORE = 'dawalok-reader-1';
 
 /** Private windows and full phones can refuse storage. The reader then works from the browser's normal cache. */
 const store = () => (globalThis.caches ? caches.open(STORE).catch(() => null) : null);
@@ -26,7 +26,7 @@ export async function keep(url, blob) {
 export async function tidy() {
   if (!globalThis.caches) return;
   const current = Object.values(FILES).map((url) => new URL(url, location.href).href);
-  for (const name of await caches.keys()) if (name.startsWith('medshelf-reader-') && name !== STORE) await caches.delete(name);
+  for (const name of await caches.keys()) if ((name.startsWith('dawalok-reader-') || name.startsWith('medshelf-reader-')) && name !== STORE) await caches.delete(name);
   const kept = await store();
   for (const request of (await kept?.keys()) ?? []) if (!current.includes(request.url)) await kept.delete(request);
 }

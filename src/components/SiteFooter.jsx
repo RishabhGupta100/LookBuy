@@ -6,7 +6,7 @@ import { Logo } from './ui.jsx';
 export default function SiteFooter() {
   const { user } = useAccount();
   const groups = [
-    ['MedShelf', [['#how', 'How it works'], ['#reminders', 'Reminders'], ['#who', 'Who it is for'], ['#faq', 'Questions']]],
+    ['DawaLok', [['#how', 'How it works'], ['#reminders', 'Reminders'], ['#who', 'Who it is for'], ['#faq', 'Questions']]],
     ['Medicines', [['/find', 'Find a medicine'], [user ? '/profile' : '/register', 'List your medical store']]],
     ['Account', user ? [['/shelf', 'My shelf'], ['/settings', 'Settings'], ['/profile', 'Profile']] : [['/login', 'Login'], ['/register', 'Create account']]],
   ];
@@ -28,8 +28,8 @@ export default function SiteFooter() {
           ))}
         </div>
         <div className="footer-end">
-          <p>© {new Date().getFullYear()} MedShelf</p>
-          <p>MedShelf helps you track stock. It does not give medical advice. Always check the pack before use.</p>
+          <p>© {new Date().getFullYear()} DawaLok</p>
+          <p>DawaLok helps you track stock. It does not give medical advice. Always check the pack before use.</p>
         </div>
       </div>
     </footer>

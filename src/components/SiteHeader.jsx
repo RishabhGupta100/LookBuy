@@ -26,7 +26,7 @@ export default function SiteHeader() {
             <NavLink to="/profile">Profile</NavLink>
           </nav>
         ) : (
-          <nav className="landing-nav" aria-label="About MedShelf">
+          <nav className="landing-nav" aria-label="About DawaLok">
             {section('how', 'How it works')}
             {section('reminders', 'Reminders')}
             {section('who', 'Who it is for')}

@@ -1,6 +1,6 @@
 {
-  "name": "MedShelf",
-  "short_name": "MedShelf",
+  "name": "DawaLok",
+  "short_name": "DawaLok",
   "description": "Medicine expiry reminders from a photo",
   "start_url": "/shelf",
   "display": "standalone",

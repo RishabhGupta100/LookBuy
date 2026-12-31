@@ -37,8 +37,8 @@ const PLACES = [
   ['Homes', 'Keep the family medicine box in order, including the strip someone opened last year and put back.'],
 ];
 const PRIVACY = [
-  ['Your photos stay in your account', 'Other MedShelf users cannot open them. The pack is read by our own reader or, when that is switched on, by an outside AI service.'],
-  ['No patient records', 'MedShelf keeps medicines, quantities and dates. It never asks who a medicine is for.'],
+  ['Your photos stay in your account', 'Other DawaLok users cannot open them. The pack is read by our own reader or, when that is switched on, by an outside AI service.'],
+  ['No patient records', 'DawaLok keeps medicines, quantities and dates. It never asks who a medicine is for.'],
   ['Delete everything, any time', 'Deleting your account removes your medicines, photos and reminders for good.'],
 ];
 const QUESTIONS = [
@@ -49,7 +49,7 @@ const QUESTIONS = [
   ['What happens when I use some of it?', 'Open the medicine and enter how much you used. The quantity goes down, and reminders stop when it is finished.'],
   ['Can I get reminders on WhatsApp?', 'Not yet. Reminders come in the app and by email today. WhatsApp is planned for later.'],
   ['Can other people see my stock?', 'Only if you want them to. On the Profile page, a medical store can turn on public visibility. People searching for a medicine then see the store, the price and whether it is in stock. It is off until you turn it on.'],
-  ['Do I need to install an app?', 'No. MedShelf runs in the browser on your phone or computer.'],
+  ['Do I need to install an app?', 'No. DawaLok runs in the browser on your phone or computer.'],
 ];
 
 function useExamples() {
@@ -175,7 +175,7 @@ function UnclearDate({ expires }) {
       <div className="split-text">
         <h2 id="unclear">When a date is hard to read, it asks you</h2>
         <p className="muted">Some strips have the date pressed into shiny foil with no ink. Glare and curves make it worse.</p>
-        <p className="muted">MedShelf does not quietly guess. It shows a close-up of the date beside what it read, and will not save until you confirm it.</p>
+        <p className="muted">DawaLok does not quietly guess. It shows a close-up of the date beside what it read, and will not save until you confirm it.</p>
       </div>
       <figure className="panel unclear">
         <svg viewBox="0 0 420 150" role="img" aria-label={`Close-up of foil with ${printed} pressed into it without ink`}>
@@ -258,7 +258,7 @@ export default function Landing() {
           <div className="landing-wrap hero-grid">
             <div className="hero-text">
               <h1>Know what expires before it does</h1>
-              <p>Photograph a medicine pack. MedShelf reads the name and dates, keeps your shelf in order, and reminds you in time to use or return it.</p>
+              <p>Photograph a medicine pack. DawaLok reads the name and dates, keeps your shelf in order, and reminds you in time to use or return it.</p>
               <div className="hero-actions">
                 <Link className="btn btn-light btn-large" to={start}><Camera size={20} /> {startLabel}</Link>
                 <a className="btn btn-ghost btn-large" href="#how">See how it works</a>

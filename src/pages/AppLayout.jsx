@@ -47,7 +47,7 @@ export default function AppLayout() {
   if (user === false) {
     return (
       <main className="empty" style={{ minHeight: '80svh', alignContent: 'center' }}>
-        <h1>MedShelf is not responding</h1>
+        <h1>DawaLok is not responding</h1>
         <p>Check your connection. Your shelf is safe.</p>
         <Button onClick={check}>Try again</Button>
       </main>

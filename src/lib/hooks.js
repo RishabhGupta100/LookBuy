@@ -4,7 +4,7 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 export function useTitle(title) {
   useEffect(() => {
-    document.title = title ? `${title} · MedShelf` : 'MedShelf: medicine expiry reminders from a photo';
+    document.title = title ? `${title} · DawaLok` : 'DawaLok: medicine expiry reminders from a photo';
   }, [title]);
 }
 
