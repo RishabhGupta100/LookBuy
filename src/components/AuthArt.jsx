@@ -1,32 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { packDate } from '../lib/dates.js';
 import { exampleScan } from './ScanDemo.jsx';
 import '../styles/auth.css';
-
-/** Plays a crisp, pleasant two-tone notification chime via Web Audio API (no external MP3 needed). */
-function playNotificationChime(ctx) {
-  if (!ctx || ctx.state !== 'running') return false;
-  const now = ctx.currentTime;
-  const notes = [
-    { freq: 880, start: 0, dur: 0.38, gain: 0.14 },
-    { freq: 1318.5, start: 0.11, dur: 0.55, gain: 0.11 },
-  ];
-  for (const { freq, start, dur, gain } of notes) {
-    const osc = ctx.createOscillator();
-    const amp = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now + start);
-    amp.gain.setValueAtTime(0.0001, now + start);
-    amp.gain.exponentialRampToValueAtTime(gain, now + start + 0.015);
-    amp.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
-    osc.connect(amp);
-    amp.connect(ctx.destination);
-    osc.start(now + start);
-    osc.stop(now + start + dur + 0.02);
-  }
-  return true;
-}
 
 /* Every pack is drawn standing on y = 0 with its middle at x = 0, so a shelf only has to place it. */
 const Shade = ({ x, y, w, h, rx = 0 }) => <rect x={x} y={y} width={w} height={h} rx={rx} fill="#052e22" opacity="0.13" />;
@@ -180,71 +155,24 @@ const Shelf = ({ y, items, delay = 0 }) => (
 /** Sign in: real shelf photo with an animated ringing notification bell pinned to the Insulin pack. */
 export const ShelfArt = () => {
   const [ringing, setRinging] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const audioRef = useRef(null);
-  const mutedRef = useRef(false);
-  mutedRef.current = muted;
 
-  const ensureAudio = useCallback(() => {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!audioRef.current) audioRef.current = new AudioCtx();
-    if (audioRef.current.state === 'suspended') {
-      audioRef.current.resume().catch(() => {});
-    }
-    return audioRef.current;
-  }, []);
-
-  const triggerRing = useCallback((forceSound = false) => {
+  const triggerRing = useCallback(() => {
     setRinging(false);
     requestAnimationFrame(() => setRinging(true));
-    if (mutedRef.current && !forceSound) return;
-    const ctx = ensureAudio();
-    if (ctx && ctx.state === 'running') playNotificationChime(ctx);
-  }, [ensureAudio]);
+  }, []);
 
   useEffect(() => {
-    const firstRing = setTimeout(() => triggerRing(false), 900);
-    const interval = setInterval(() => triggerRing(false), 4800);
-
-    // Unlock audio cleanly on first user interaction (browser autoplay rule).
-    const unlock = () => {
-      const ctx = ensureAudio();
-      if (ctx) {
-        ctx.resume().then(() => {
-          if (!mutedRef.current) playNotificationChime(ctx);
-        }).catch(() => {});
-      }
-    };
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('keydown', unlock, { once: true });
-
+    const firstRing = setTimeout(triggerRing, 900);
+    const interval = setInterval(triggerRing, 4800);
     return () => {
       clearTimeout(firstRing);
       clearInterval(interval);
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-      if (audioRef.current) {
-        audioRef.current.close().catch(() => {});
-        audioRef.current = null;
-      }
     };
-  }, [ensureAudio, triggerRing]);
+  }, [triggerRing]);
 
   const onBellClick = (event) => {
     event.stopPropagation();
-    if (muted) setMuted(false);
-    const ctx = ensureAudio();
-    if (ctx) {
-      ctx.resume().then(() => playNotificationChime(ctx)).catch(() => {});
-    }
-    setRinging(false);
-    requestAnimationFrame(() => setRinging(true));
-  };
-
-  const toggleMute = (event) => {
-    event.stopPropagation();
-    setMuted((prev) => !prev);
+    triggerRing();
   };
 
   return (
@@ -259,7 +187,7 @@ export const ShelfArt = () => {
           type="button"
           className={`shelf-bell-pin ${ringing ? 'is-ringing' : ''}`}
           onClick={onBellClick}
-          aria-label="Play notification bell sound"
+          aria-label="Ring notification alert bell"
           title="Click to ring notification alert"
         >
           <span className="shelf-bell-pulse" aria-hidden="true" />
@@ -275,16 +203,6 @@ export const ShelfArt = () => {
           </svg>
         </button>
       </div>
-      <button
-        type="button"
-        className="shelf-sound-toggle"
-        onClick={toggleMute}
-        aria-label={muted ? 'Unmute notification sound' : 'Mute notification sound'}
-        title={muted ? 'Sound off' : 'Sound on'}
-      >
-        {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
-        <span>{muted ? 'Sound off' : 'Alert sound'}</span>
-      </button>
     </div>
   );
 };

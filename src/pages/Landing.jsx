@@ -257,8 +257,8 @@ export default function Landing() {
         <section className="hero">
           <div className="landing-wrap hero-grid">
             <div className="hero-text">
-              <h1>Know what expires before it does</h1>
-              <p>Photograph a medicine pack. DawaLok reads the name and dates, keeps your shelf in order, and reminds you in time to use or return it.</p>
+              <h1>Track expiry dates. Find medicines nearby.</h1>
+              <p>Photograph a pack to save dates and get reminded before it expires—or search nearby medical stores to see who has the medicine you need in stock.</p>
               <div className="hero-actions">
                 <Link className="btn btn-light btn-large" to={start}><Camera size={20} /> {startLabel}</Link>
                 <a className="btn btn-ghost btn-large" href="#how">See how it works</a>
