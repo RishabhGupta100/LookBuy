@@ -1,15 +1,17 @@
-import { Bell, BellRing, Camera, CircleAlert, Hash, Mail, Plus, User } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Link, NavLink } from 'react-router';
+import { ArrowDown, BellRing, Camera, CircleAlert, Hash, Mail, Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import Blister from '../components/Blister.jsx';
 import BottomNav from '../components/BottomNav.jsx';
 import MedicineCard from '../components/MedicineCard.jsx';
+import SiteFooter from '../components/SiteFooter.jsx';
+import SiteHeader from '../components/SiteHeader.jsx';
 import ScanDemo, { exampleScan } from '../components/ScanDemo.jsx';
-import { Accordion, Logo } from '../components/ui.jsx';
+import { Accordion } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { BUCKETS, bucketOf, fullDate, packDate } from '../lib/dates.js';
 import '../styles/landing.css';
-import { trackSpotlight, useCompactHeader, useReflow, useReveal, useTitle } from '../lib/hooks.js';
+import { trackSpotlight, useReflow, useReveal, useTitle } from '../lib/hooks.js';
 
 const EXAMPLES = [
   ['Cetirizine 10', -4, 3, 'strips', 'Cabinet B'],
@@ -45,6 +47,7 @@ const QUESTIONS = [
   ['Can one medicine have its own reminder?', 'Yes. Set a different number of days when you add or edit it. Everything else keeps your usual setting.'],
   ['What happens when I use some of it?', 'Open the medicine and enter how much you used. The quantity goes down, and reminders stop when it is finished.'],
   ['Can I get reminders on WhatsApp?', 'Not yet. Reminders come in the app and by email today. WhatsApp is planned for later.'],
+  ['Can other people see my stock?', 'Only if you want them to. On the Profile page, a medical store can turn on public visibility. People searching for a medicine then see the store, the price and whether it is in stock. It is off until you turn it on.'],
   ['Do I need to install an app?', 'No. MedShelf runs in the browser on your phone or computer.'],
 ];
 
@@ -156,51 +159,47 @@ function UnclearDate({ expires }) {
   );
 }
 
+function FindBand() {
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const submit = (event) => {
+    event.preventDefault();
+    navigate(name.trim() ? `/find?q=${encodeURIComponent(name.trim())}` : '/find');
+  };
+  return (
+    <section className="find-band" aria-labelledby="find">
+      <div>
+        <h2 id="find">Looking for a medicine?</h2>
+        <p className="muted">See which medical stores near you have it in stock.</p>
+      </div>
+      <form role="search" onSubmit={submit}>
+        <div className="search">
+          <Search size={20} aria-hidden="true" />
+          <input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} placeholder="Medicine name" aria-label="Medicine name" autoComplete="off" enterKeyHint="search" />
+        </div>
+        <button type="submit" className="btn btn-primary">Search</button>
+      </form>
+    </section>
+  );
+}
+
 export default function Landing() {
   useTitle('');
   const { user } = useAccount();
-  const compact = useCompactHeader();
   const { iso, scan, shelf } = useExamples();
   const page = useReveal();
+  // Links from other pages, such as /#faq, arrive before the section exists, so the browser cannot scroll there itself.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    // Only on arrival: links on this page scroll by themselves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const start = user ? '/shelf' : '/register';
   const startLabel = user ? 'Open my shelf' : 'Start your shelf';
   return (
     <>
-      <header className={`topbar landing-topbar ${compact ? 'compact' : ''}`}>
-        <div className="topbar-inner">
-          <Logo />
-          {user === undefined ? (
-            <nav className="landing-nav" aria-hidden="true" />
-          ) : user ? (
-            <nav className="landing-nav" aria-label="App navigation">
-              <NavLink to="/" end className="active">Home</NavLink>
-              <NavLink to="/shelf">Shelf</NavLink>
-              <NavLink to="/reminders">Reminders</NavLink>
-              <NavLink to="/settings">Settings</NavLink>
-              <NavLink to="/profile">Profile</NavLink>
-            </nav>
-          ) : (
-            <nav className="landing-nav" aria-label="On this page">
-              <a href="#how">How it works</a>
-              <a href="#reminders">Reminders</a>
-              <a href="#who">Who it is for</a>
-              <a href="#faq">Questions</a>
-            </nav>
-          )}
-          <div className="topbar-end">
-            {user === undefined ? null : user ? (
-              <>
-                <Link className="btn btn-primary desktop-only" to="/add"><Plus size={18} /> Add medicine</Link>
-                <Link to="/reminders" className="icon-btn bell-btn" aria-label="Reminders" title="Reminders">
-                  <Bell size={19} strokeWidth={2.2} />
-                </Link>
-              </>
-            ) : (
-              <Link className="btn login-pill" to="/login"><User size={18} strokeWidth={2.2} aria-hidden="true" /> Login</Link>
-            )}
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
       <main ref={page}>
         <section className="hero">
           <div className="landing-wrap hero-grid">
@@ -214,8 +213,10 @@ export default function Landing() {
             </div>
             <ScanDemo {...scan} />
           </div>
+          <a className="scroll-cue" href="#find" aria-label="Scroll down"><ArrowDown size={20} strokeWidth={1.8} aria-hidden="true" /></a>
         </section>
         <div className="landing-wrap">
+          <FindBand />
           <section className="steps" aria-labelledby="how">
             <h2 id="how">From pack to reminder in three steps</h2>
             <ol>
@@ -269,10 +270,7 @@ export default function Landing() {
           </div>
         </section>
       </main>
-      <footer className="footer">
-        <Logo />
-        <p className="small muted">MedShelf helps you track stock. It does not give medical advice. Always check the pack before use.</p>
-      </footer>
+      <SiteFooter />
       {user && <BottomNav />}
     </>
   );

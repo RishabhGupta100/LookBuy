@@ -10,7 +10,8 @@ const ITEMS = [
 ];
 
 function getActiveIndex(pathname) {
-  if (pathname === '/') return 0;
+  // Medicine search is reached from Home and has no tab of its own.
+  if (pathname === '/' || pathname.startsWith('/find')) return 0;
   if (pathname.startsWith('/shelf')) return 1;
   if (pathname.startsWith('/add')) return 2;
   if (pathname.startsWith('/settings')) return 3;

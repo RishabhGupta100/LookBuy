@@ -1,8 +1,8 @@
-import { Bell, LayoutGrid, Plus, Settings as SettingsIcon, User } from 'lucide-react';
+import { Bell, LayoutGrid, Plus, Search, Settings as SettingsIcon, User } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import BottomNav from '../components/BottomNav.jsx';
-import { Button, Tabs } from '../components/ui.jsx';
+import { Button, FindLink, Tabs } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { api } from '../lib/api.js';
 import { useCompactHeader } from '../lib/hooks.js';
@@ -14,6 +14,7 @@ const PAGE_META = [
   ['/reminders', 'Reminders', Bell],
   ['/settings', 'Settings', SettingsIcon],
   ['/profile', 'Profile', User],
+  ['/find', 'Find medicine', Search],
 ];
 
 function getPageMeta(pathname) {
@@ -74,6 +75,7 @@ export default function AppLayout() {
             <NavLink to="/profile">Profile</NavLink>
           </Tabs>
           <div className="topbar-end">
+            <FindLink />
             <Link to="/add" className="btn btn-primary desktop-only"><Plus size={18} /> Add medicine</Link>
             <Link to="/reminders" className="icon-btn bell-btn" aria-label={unread ? `Reminders, ${unread} unread` : 'Reminders'} title="Reminders">
               <Bell size={19} strokeWidth={2.2} />

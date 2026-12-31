@@ -8,11 +8,13 @@ import Landing from './pages/Landing.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 const AppLayout = lazy(() => import('./pages/AppLayout.jsx'));
+const PublicLayout = lazy(() => import('./pages/PublicLayout.jsx'));
 const Shelf = lazy(() => import('./pages/Shelf.jsx'));
 const AddMedicine = lazy(() => import('./pages/AddMedicine.jsx'));
 const Reminders = lazy(() => import('./pages/Reminders.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
+const Find = lazy(() => import('./pages/Find.jsx'));
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
 
 export default function App() {
@@ -24,6 +26,9 @@ export default function App() {
           <Suspense fallback={null}>
             <Routes>
               <Route path="/" element={<Landing />} />
+              <Route element={<PublicLayout />}>
+                <Route path="/find" element={<Find />} />
+              </Route>
               <Route element={<AuthLayout />}>
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
