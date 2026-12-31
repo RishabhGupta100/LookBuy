@@ -198,7 +198,7 @@ function EmailForm() {
             <Field label="Current password" type="password" required autoComplete="current-password" value={password} onChange={(value) => { setPassword(value); setError(null); }} error={error?.field === 'password' ? error.message : undefined} />
           </div>
           {error && !['email', 'password'].includes(error.field) && <p className="error-text" role="alert">{error.message}</p>}
-          <div><Button type="submit" variant="plain" busy={busy === 'send'} disabled={!email || !password || Boolean(busy)}>Send OTP to new email</Button></div>
+          <Button type="submit" block busy={busy === 'send'} disabled={!email || !password || Boolean(busy)}>Send OTP to new email</Button>
         </form>
       ) : (
         <form className="stack" onSubmit={verify}>
@@ -286,7 +286,7 @@ function PasswordForm() {
         <Field label="New password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" help="At least 8 characters" value={form.password} onChange={(password) => setForm({ ...form, password })} />
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <div><Button type="submit" variant="plain" busy={busy === 'send'} disabled={wait > 0}>{wait > 0 ? `Send again in ${wait}s` : 'Send OTP to change password'}</Button></div>
+      <Button type="submit" block busy={busy === 'send'} disabled={!form.current || !form.password || wait > 0 || Boolean(busy)}>{wait > 0 ? `Send again in ${wait}s` : 'Send OTP to change password'}</Button>
     </form>
   );
 }

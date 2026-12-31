@@ -1,4 +1,4 @@
-import { ChevronDown, CircleAlert, CircleCheck, Eye, EyeOff, X } from 'lucide-react';
+import { ChevronDown, CircleAlert, CircleCheck, Eye, EyeOff, Search, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 
@@ -16,6 +16,13 @@ export const userInitials = (name = '') =>
 export const ProfileLink = ({ user }) => (
   <NavLink to="/profile" className="profile-avatar" aria-label={`Profile (${user.name})`} title={user.name}>
     {userInitials(user.name)}
+  </NavLink>
+);
+
+/** Public medicine search, in every header. Only the icon is shown where there is no room for the words. */
+export const FindLink = () => (
+  <NavLink to="/find" className="btn find-link" aria-label="Find medicine" title="Find medicine">
+    <Search size={18} strokeWidth={2.2} aria-hidden="true" /> <span>Find medicine</span>
   </NavLink>
 );
 

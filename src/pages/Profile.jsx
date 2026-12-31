@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import StoreVisibility from '../components/StoreVisibility.jsx';
 import { Button, Field, userInitials, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { patch } from '../lib/api.js';
@@ -77,6 +78,7 @@ export default function Profile() {
         </Field>
           <Button type="submit" block busy={busy} disabled={!dirty || busy}>Save profile</Button>
         </form>
+        <StoreVisibility />
         <section className="panel row wrap between">
           <div>
             <h2>Logout</h2>

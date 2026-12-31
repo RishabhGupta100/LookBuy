@@ -8,7 +8,13 @@ main h2[id] { scroll-margin-top: 104px; }
 .steps h2, .faq h2, .section-head h2, .split h2, .who h2, .privacy h2, .closing h2 { font-size: clamp(27px, 3.2vw, 36px); line-height: 1.12; letter-spacing: -0.028em; }
 
 /* Hero */
-.hero { background: var(--brand-deep); color: #fff; overflow: clip; padding-top: 20px; }
+/* Fills the screen below the header, which is 72px (60px on phones) and overlaps it by 20px. */
+.hero { position: relative; display: grid; align-items: center; min-height: calc(100svh - 52px); background: var(--brand-deep); color: #fff; overflow: clip; padding-top: 20px; }
+.scroll-cue { position: absolute; left: 50%; bottom: 24px; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -22px; border: 1px solid #4f9c82; border-radius: var(--radius-btn); color: #fff; overflow: hidden; transition: background 0.2s, border-color 0.2s, color 0.2s; }
+.scroll-cue:hover { background: #fff; border-color: #fff; color: var(--brand-deep); }
+.scroll-cue svg { animation: cue 2.8s var(--ease) 1.2s infinite; }
+/* The arrow leaves through the bottom, comes back in from the top, then rests. */
+@keyframes cue { 0%, 50%, 100% { transform: none; } 24% { transform: translateY(34px); } 24.01% { transform: translateY(-34px); } }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; padding-top: 72px; padding-bottom: 88px; }
 .hero h1 { font-size: clamp(38px, 4.3vw, 58px); line-height: 1.02; letter-spacing: -0.038em; font-weight: 700; }
 .hero-text p { margin: 24px 0 32px; font-size: 19px; color: #cbe8dc; max-width: 40ch; }
@@ -19,8 +25,10 @@ main h2[id] { scroll-margin-top: 104px; }
 .btn-light:hover { background: var(--brand-soft); }
 .btn-ghost { color: #fff; border-color: #4f9c82; }
 .btn-ghost:hover { border-color: #fff; }
-.login-pill { min-height: 42px; padding: 0 20px; border-radius: 999px; background: var(--brand-soft); border-color: #bfe2d5; color: var(--brand); font-weight: 650; }
+.login-pill { min-height: 42px; padding: 0 20px; background: var(--brand-soft); border-color: #bfe2d5; color: var(--brand); font-weight: 650; }
 .login-pill:hover { background: #d6efe5; border-color: var(--brand); color: var(--brand-deep); }
+.landing-topbar.plain { margin-bottom: 0; }
+.landing-topbar .find-link { min-height: 42px; }
 :is(.hero, .closing) :focus-visible { outline-color: #fff; }
 
 .scan { position: relative; padding-bottom: 84px; }
@@ -106,7 +114,16 @@ main h2[id] { scroll-margin-top: 104px; }
 .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; padding: 0 0 112px; }
 .closing { background: var(--brand-deep); color: #fff; }
 .closing .landing-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; padding-top: 64px; padding-bottom: 64px; }
-.footer { display: flex; align-items: center; justify-content: space-between; gap: 16px 40px; flex-wrap: wrap; max-width: min(var(--page), 100% - 48px); margin: 0 auto; padding: 32px 0 48px; }
+.footer { background: #043a2b; color: #b5d6c9; font-size: 15px; }
+.footer-top { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 40px 32px; padding: 64px 0 48px; }
+.footer .logo { color: #fff; }
+.footer .logo-accent { color: #6ee7b7; }
+.footer-about p { margin-top: 16px; max-width: 34ch; }
+.footer h2 { margin-bottom: 8px; font-size: 15px; letter-spacing: 0; color: #fff; }
+.footer li a { display: inline-flex; align-items: center; min-height: 36px; color: inherit; text-decoration: none; }
+.footer li a:hover { color: #fff; text-decoration: underline; }
+.footer :focus-visible { outline-color: #fff; }
+.footer-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 40px; padding: 24px 0 32px; border-top: 1px solid #1d5a47; font-size: 14px; }
 
 @media (min-width: 961px) and (max-width: 1200px) {
   .scan { padding-bottom: 214px; } /* keeps the card below the printed expiry date */
@@ -121,6 +138,8 @@ main h2[id] { scroll-margin-top: 104px; }
 }
 @media (max-width: 720px) {
   .landing-wrap { padding: 0 16px; }
+  .hero { min-height: calc(100svh - 40px); }
+  .scroll-cue { display: none; } /* the picture already runs past the bottom of the screen */
   .hero-text p { font-size: 17px; margin: 16px 0 24px; }
   .hero-grid { padding-top: 36px; padding-bottom: 48px; }
   .steps, .who, .privacy { padding: 64px 0; }
@@ -131,7 +150,10 @@ main h2[id] { scroll-margin-top: 104px; }
   .scan-strips { padding: 28px 0 0 8px; }
   .strip-photo { left: -4%; width: 150%; }
   .reminder-demo { min-height: 0; }
-  .footer { max-width: calc(100% - 32px); }
+  .footer-top { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 48px 0 32px; }
+  .footer-about { grid-column: 1 / -1; }
+  .footer li a { min-height: 44px; }
+  .footer.above-nav { padding-bottom: calc(80px + env(safe-area-inset-bottom)); } /* clears the bottom menu */
 }
 @media (max-width: 560px) {
   .topbar .wide-only { display: none; }
@@ -142,3 +164,12 @@ main h2[id] { scroll-margin-top: 104px; }
 @media (prefers-reduced-motion: reduce) {
   .hero * { animation-delay: 0s !important; }
 }
+
+/* Medicine search on the front page */
+.find-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; padding: 48px 0; border-bottom: 1px solid var(--line); }
+.find-band h2 { font-size: clamp(24px, 2.6vw, 30px); letter-spacing: -0.025em; }
+.find-band p { margin-top: 4px; }
+.find-band form { flex: 1 1 380px; max-width: 560px; display: flex; gap: 8px; }
+.find-band .search input { height: 54px; padding-left: 44px; border-radius: var(--radius); font-size: 17px; }
+.find-band .search svg { left: 14px; top: 17px; color: var(--brand); }
+.find-band .btn { min-height: 54px; }
