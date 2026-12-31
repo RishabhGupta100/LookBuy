@@ -3,12 +3,12 @@ import { bucketOf, daysLeftText, packDate } from '../lib/dates.js';
 
 export const quantityText = ({ quantity, unit }) => `${quantity} ${quantity === 1 ? unit.replace(/s$/, '') : unit}`;
 
-export default function MedicineCard({ medicine, image, onOpen }) {
+export default function MedicineCard({ medicine, image, onOpen, className = '', style }) {
   const finished = medicine.status === 'finished';
   const tone = finished ? '' : bucketOf(medicine.daysLeft);
   const Tag = onOpen ? 'button' : 'div';
   return (
-    <Tag type={onOpen ? 'button' : undefined} className={`med-card spotlight ${tone}`} data-flip={medicine.id} onClick={onOpen}>
+    <Tag type={onOpen ? 'button' : undefined} className={`med-card spotlight ${tone} ${className}`} style={style} data-flip={medicine.id} onClick={onOpen}>
       <span className="med-photo">{image ? <img src={image} crossOrigin="use-credentials" alt="" loading="lazy" decoding="async" /> : <Pill size={24} aria-hidden="true" />}</span>
       <span className="med-main">
         <strong className="med-name">{medicine.name}</strong>

@@ -1,6 +1,32 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { packDate } from '../lib/dates.js';
 import { exampleScan } from './ScanDemo.jsx';
 import '../styles/auth.css';
+
+/** Plays a crisp, pleasant two-tone notification chime via Web Audio API (no external MP3 needed). */
+function playNotificationChime(ctx) {
+  if (!ctx || ctx.state !== 'running') return false;
+  const now = ctx.currentTime;
+  const notes = [
+    { freq: 880, start: 0, dur: 0.38, gain: 0.14 },
+    { freq: 1318.5, start: 0.11, dur: 0.55, gain: 0.11 },
+  ];
+  for (const { freq, start, dur, gain } of notes) {
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now + start);
+    amp.gain.setValueAtTime(0.0001, now + start);
+    amp.gain.exponentialRampToValueAtTime(gain, now + start + 0.015);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+    osc.connect(amp);
+    amp.connect(ctx.destination);
+    osc.start(now + start);
+    osc.stop(now + start + dur + 0.02);
+  }
+  return true;
+}
 
 /* Every pack is drawn standing on y = 0 with its middle at x = 0, so a shelf only has to place it. */
 const Shade = ({ x, y, w, h, rx = 0 }) => <rect x={x} y={y} width={w} height={h} rx={rx} fill="#052e22" opacity="0.13" />;
@@ -151,29 +177,117 @@ const Shelf = ({ y, items, delay = 0 }) => (
   </>
 );
 
-/** Sign in: a full shelf. One pack is close to its date, and it is the one you notice. */
-export const ShelfArt = () => (
-  <svg className="auth-art" viewBox="0 0 800 650" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-    <defs>
-      <linearGradient id="under" x2="0" y2="1"><stop stopColor="#02241a" stopOpacity="0.45" /><stop offset="1" stopColor="#02241a" stopOpacity="0" /></linearGradient>
-      <radialGradient id="glow"><stop stopColor="#ffe3a6" stopOpacity="0.36" /><stop offset="1" stopColor="#ffd98a" stopOpacity="0" /></radialGradient>
-    </defs>
-    <Shelf y={250} items={TOP} />
-    <circle cx="462" cy="490" r="190" fill="url(#glow)" />
-    <Shelf y={600} items={BOTTOM} delay={2} />
-    <g className="art-soon">
-      <g transform="translate(462 600)"><Carton name="Insulin" dose="100 IU/ml" w={136} h={186} band="#e4692c" /></g>
-      <g className="art-bell" transform="translate(526 414)">
-        <circle r="27" fill="#e4692c" stroke="#fffdf8" strokeWidth="5" />
-        <path d="M-9 5c3-3 3-6 3-10a6 6 0 0 1 12 0c0 4 0 7 3 10zM-3 9a3.4 3.4 0 0 0 6 0" fill="#fff" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
-      </g>
-    </g>
-    <g transform="translate(462 608)">
-      <rect x="-70" width="140" height="44" rx="8" fill="#e4692c" />
-      <text y="29" fontSize="21" fontWeight="750" textAnchor="middle" fill="#fff">5 days left</text>
-    </g>
-  </svg>
-);
+/** Sign in: real shelf photo with an animated ringing notification bell pinned to the Insulin pack. */
+export const ShelfArt = () => {
+  const [ringing, setRinging] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const audioRef = useRef(null);
+  const mutedRef = useRef(false);
+  mutedRef.current = muted;
+
+  const ensureAudio = useCallback(() => {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioRef.current) audioRef.current = new AudioCtx();
+    if (audioRef.current.state === 'suspended') {
+      audioRef.current.resume().catch(() => {});
+    }
+    return audioRef.current;
+  }, []);
+
+  const triggerRing = useCallback((forceSound = false) => {
+    setRinging(false);
+    requestAnimationFrame(() => setRinging(true));
+    if (mutedRef.current && !forceSound) return;
+    const ctx = ensureAudio();
+    if (ctx && ctx.state === 'running') playNotificationChime(ctx);
+  }, [ensureAudio]);
+
+  useEffect(() => {
+    const firstRing = setTimeout(() => triggerRing(false), 900);
+    const interval = setInterval(() => triggerRing(false), 4800);
+
+    // Unlock audio cleanly on first user interaction (browser autoplay rule).
+    const unlock = () => {
+      const ctx = ensureAudio();
+      if (ctx) {
+        ctx.resume().then(() => {
+          if (!mutedRef.current) playNotificationChime(ctx);
+        }).catch(() => {});
+      }
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+
+    return () => {
+      clearTimeout(firstRing);
+      clearInterval(interval);
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      if (audioRef.current) {
+        audioRef.current.close().catch(() => {});
+        audioRef.current = null;
+      }
+    };
+  }, [ensureAudio, triggerRing]);
+
+  const onBellClick = (event) => {
+    event.stopPropagation();
+    if (muted) setMuted(false);
+    const ctx = ensureAudio();
+    if (ctx) {
+      ctx.resume().then(() => playNotificationChime(ctx)).catch(() => {});
+    }
+    setRinging(false);
+    requestAnimationFrame(() => setRinging(true));
+  };
+
+  const toggleMute = (event) => {
+    event.stopPropagation();
+    setMuted((prev) => !prev);
+  };
+
+  return (
+    <div className="shelf-photo-stage">
+      <div className="shelf-photo-frame">
+        <img
+          src="/login%20page%20image.png"
+          alt="Medicine shelf showing Insulin expiring in 5 days"
+          className="shelf-photo-img"
+        />
+        <button
+          type="button"
+          className={`shelf-bell-pin ${ringing ? 'is-ringing' : ''}`}
+          onClick={onBellClick}
+          aria-label="Play notification bell sound"
+          title="Click to ring notification alert"
+        >
+          <span className="shelf-bell-pulse" aria-hidden="true" />
+          <span className="shelf-bell-pulse second" aria-hidden="true" />
+          <svg viewBox="-20 -20 40 40" aria-hidden="true">
+            <path
+              d="M-9 5c3-3 3-6 3-10a6 6 0 0 1 12 0c0 4 0 7 3 10zM-3 9a3.4 3.4 0 0 0 6 0"
+              fill="#fff"
+              stroke="#fff"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <button
+        type="button"
+        className="shelf-sound-toggle"
+        onClick={toggleMute}
+        aria-label={muted ? 'Unmute notification sound' : 'Mute notification sound'}
+        title={muted ? 'Sound off' : 'Sound on'}
+      >
+        {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+        <span>{muted ? 'Sound off' : 'Alert sound'}</span>
+      </button>
+    </div>
+  );
+};
 
 const Capsule = ({ x, y, r, c = '#d9573f' }) => (
   <g transform={`translate(${x} ${y}) rotate(${r})`}>

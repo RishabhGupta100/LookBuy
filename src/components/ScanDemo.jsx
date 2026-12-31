@@ -26,16 +26,7 @@ export default function ScanDemo({ made, expires, daysLeft }) {
   return (
     <figure className="scan">
       <div className="scan-strips" aria-hidden="true">
-        <svg className="strip strip-front" viewBox="0 0 500 296">
-          <rect width="500" height="296" rx="22" fill="#047857" />
-          {DOMES.map(({ x, y }) => (
-            <g key={`${x}-${y}`}>
-              <rect x={x - 32} y={y - 50} width="64" height="100" rx="32" fill="#065f46" />
-              <rect x={x - 25} y={y - 43} width="50" height="86" rx="25" fill="#f6fbf9" />
-              <path d={`M${x - 14} ${y}h28`} stroke="#cfe3dc" strokeWidth="3" strokeLinecap="round" />
-            </g>
-          ))}
-        </svg>
+        <img className="strip strip-photo" src="/Paracetamol%20front%20cutout.png" alt="" />
         <svg className="strip strip-back" viewBox="0 0 500 296">
           <rect width="500" height="296" rx="22" fill="#d7e5df" />
           {DOMES.map(({ x, y }) => <rect key={`${x}-${y}`} x={x - 32} y={y - 50} width="64" height="100" rx="32" fill="#cbe0d7" stroke="#bdd4ca" strokeWidth="2" />)}

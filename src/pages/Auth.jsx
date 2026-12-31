@@ -15,7 +15,7 @@ export function AuthLayout() {
   return (
     <div className="auth-split">
       <aside key={joining ? 'phone' : 'shelf'} className={`auth-side ${joining ? 'phone' : 'shelf'}`} aria-label="About MedShelf">
-        <p className="auth-line">{joining ? 'Point your phone at a pack. The dates fill themselves in.' : 'Nothing on your shelf expires unnoticed.'}</p>
+        {joining && <p className="auth-line">Point your phone at a pack. The dates fill themselves in.</p>}
         {joining ? <PhoneArt /> : <ShelfArt />}
       </aside>
       <Outlet />

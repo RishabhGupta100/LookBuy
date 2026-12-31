@@ -1,15 +1,16 @@
 import { Bell, BellRing, Camera, CircleAlert, Hash, Mail, Plus, User } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import Blister from '../components/Blister.jsx';
 import BottomNav from '../components/BottomNav.jsx';
 import MedicineCard from '../components/MedicineCard.jsx';
 import ScanDemo, { exampleScan } from '../components/ScanDemo.jsx';
-import { Accordion, Logo } from '../components/ui.jsx';
+import { Accordion, LoadError, Logo } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
+import { api, imageUrl } from '../lib/api.js';
 import { BUCKETS, bucketOf, fullDate, packDate } from '../lib/dates.js';
 import '../styles/landing.css';
-import { trackSpotlight, useCompactHeader, useReflow, useReveal, useTitle } from '../lib/hooks.js';
+import { trackSpotlight, useCompactHeader, useLoad, useReflow, useReveal, useTitle } from '../lib/hooks.js';
 
 const EXAMPLES = [
   ['Cetirizine 10', -4, 3, 'strips', 'Cabinet B'],
@@ -19,7 +20,7 @@ const EXAMPLES = [
   ['Paracetamol 650', 204, 40, 'strips', 'Cabinet B'],
   ['Insulin glargine', 262, 5, 'boxes', 'Fridge, door'],
 ];
-const REMINDER_DAYS = [90, 60, 30, 15, 7, 3, 1];
+const REMINDER_DAYS = [90, 60, 30, 15, 7];
 const EXAMPLE_EXPIRY = 120;
 
 const STEPS = [
@@ -61,46 +62,85 @@ function useExamples() {
   }, []);
 }
 
-function ShelfDemo({ medicines, today }) {
+function ShelfDemo({ medicines, today, isDemo, loading, error, onRetry }) {
   const [filter, setFilter] = useState(null);
   const shown = medicines.filter(({ daysLeft, expiryDate }) => !filter || bucketOf(daysLeft) === filter || (daysLeft >= 0 && expiryDate.startsWith(filter)));
+  const revealRef = useRef(null);
+  const revealSignature = shown.map(({ id }) => id).join('|');
   const cards = useReflow(filter);
+  useEffect(() => {
+    const items = revealRef.current?.querySelectorAll('.shelf-enter:not(.seen)');
+    if (!items?.length) return undefined;
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('seen');
+      observer.unobserve(entry.target);
+    }), { threshold: 0.12 });
+    items.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, [loading, revealSignature, error]);
   return (
-    <section className="shelf-demo" aria-labelledby="shelf">
+    <section className="shelf-demo" aria-labelledby="shelf" ref={revealRef}>
       <div className="section-head">
         <h2 id="shelf">See what needs using first</h2>
-        <p className="muted">Each pocket is a month, and the number is how many medicines expire in it. This is an example shelf, so press a pocket or a group to try it.</p>
+        <p className="muted">
+          Each pocket is a month, and the number is how many medicines expire in it.{' '}
+          {isDemo ? 'This is an example shelf, so press a pocket or a group to try it.' : 'Press a pocket or a group to filter your medicines.'}
+        </p>
       </div>
-      <Blister today={today} medicines={medicines} selected={filter} onSelect={setFilter} />
-      <div className="chips" role="group" aria-label="Filter the example shelf">
-        <button type="button" className="chip" aria-pressed={!filter} onClick={() => setFilter(null)}>All</button>
-        {BUCKETS.map(({ id, label }) => (
-          <button key={id} type="button" className={`chip ${id}`} aria-pressed={filter === id} onClick={() => setFilter(filter === id ? null : id)}>
-            <span className="dot" aria-hidden="true" /> {label}
-          </button>
-        ))}
-      </div>
-      <div className="demo-cards" ref={cards} onPointerMove={trackSpotlight}>
-        {shown.map((medicine) => <MedicineCard key={medicine.id} medicine={medicine} />)}
-      </div>
+      {error ? <LoadError error={error} onRetry={onRetry} /> : loading ? (
+        <div className="shelf-preview-loading" aria-busy="true" aria-label="Loading your shelf">
+          <div className="skeleton" style={{ height: 152, marginBottom: 20 }} />
+          <div className="skeleton" style={{ height: 48, maxWidth: 650, marginBottom: 20 }} />
+          <div className="skeleton" style={{ height: 276 }} />
+        </div>
+      ) : (
+        <>
+          <Blister today={today} medicines={medicines} selected={filter} onSelect={setFilter} animated />
+          <div className="chips" role="group" aria-label={isDemo ? 'Filter the example shelf' : 'Filter your shelf preview'}>
+            <button type="button" className="chip shelf-enter" style={{ '--i': 12 }} aria-pressed={!filter} onClick={() => setFilter(null)}>All</button>
+            {BUCKETS.map(({ id, label }, i) => (
+              <button key={id} type="button" className="chip shelf-enter" style={{ '--i': 13 + i }} aria-pressed={filter === id} onClick={() => setFilter(filter === id ? null : id)}>
+                <span className="dot" aria-hidden="true" /> {label}
+              </button>
+            ))}
+          </div>
+          <div className="demo-cards" ref={cards} onPointerMove={trackSpotlight}>
+            {shown.map((medicine, i) => (
+              <MedicineCard
+                key={medicine.id}
+                medicine={medicine}
+                image={medicine.images?.[0] && imageUrl(medicine.images[0])}
+                className="shelf-enter"
+                style={{ '--i': 19 + Math.min(i, 8) }}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }
 
-function ReminderDemo({ iso }) {
-  const [days, setDays] = useState([60, 30, 7]);
+function ReminderDemo({ iso, daysBefore, isDemo }) {
+  const [days, setDays] = useState(daysBefore);
+  useEffect(() => setDays(daysBefore), [daysBefore]);
   const toggle = (day) => setDays(days.includes(day) ? days.filter((value) => value !== day) : [...days, day].sort((a, b) => b - a));
   const list = useReflow(days.join());
   return (
     <section className="split reminder-demo" aria-labelledby="reminders">
       <div className="split-text">
         <h2 id="reminders">Choose when you hear about it</h2>
-        <p className="muted">Every account starts with one reminder, 7 days before expiry. Add earlier ones if you need time to use the stock or send it back.</p>
-        <fieldset className="chips">
-          <legend>Try it: days before expiry</legend>
+        <p className="muted">
+          {isDemo
+            ? 'Every account starts with one reminder, 7 days before expiry. Add earlier ones if you need time to use the stock or send it back.'
+            : 'These are your saved reminder settings. Change them any time in Settings.'}
+        </p>
+        <fieldset className="chips" disabled={!isDemo}>
+          <legend>{isDemo ? 'Try it: days before expiry' : 'Your reminders: days before expiry'}</legend>
           {REMINDER_DAYS.map((day) => {
             const on = days.includes(day);
-            return <button key={day} type="button" className="chip num" aria-pressed={on} disabled={on ? days.length === 1 : days.length >= 6} onClick={() => toggle(day)}>{day}</button>;
+            return <button key={day} type="button" className="chip num" aria-pressed={on} disabled={isDemo && on && days.length === 1} onClick={() => toggle(day)}>{day}</button>;
           })}
         </fieldset>
       </div>
@@ -161,7 +201,20 @@ export default function Landing() {
   const { user } = useAccount();
   const compact = useCompactHeader();
   const { iso, scan, shelf } = useExamples();
+  const { data: shelfData, error: shelfError, loading: shelfLoading, reload: reloadShelf } = useLoad(
+    () => user ? api('/medicines') : Promise.resolve(null),
+    [user],
+  );
+  const reminderPreview = useMemo(() => {
+    const savedDays = user?.reminders?.daysBefore?.filter((day) => REMINDER_DAYS.includes(day)).sort((a, b) => b - a);
+    return {
+      daysBefore: savedDays?.length ? savedDays : REMINDER_DAYS,
+      isDemo: !savedDays?.length,
+    };
+  }, [user]);
   const page = useReveal();
+  const hasShelf = Boolean(user && shelfData?.medicines?.length);
+  const shelfPreviewLoading = user === undefined || Boolean(user && shelfLoading && !shelfData);
   const start = user ? '/shelf' : '/register';
   const startLabel = user ? 'Open my shelf' : 'Start your shelf';
   return (
@@ -220,17 +273,27 @@ export default function Landing() {
             <h2 id="how">From pack to reminder in three steps</h2>
             <ol>
               {STEPS.map(([Icon, title, text], i) => (
-                <li key={title} className="reveal-item" style={{ '--i': i }}>
-                  <Icon size={28} strokeWidth={1.8} aria-hidden="true" />
+                <li key={title} className="reveal-item step-card" style={{ '--i': i }}>
+                  <div className="step-card-head">
+                    <span className="step-icon"><Icon size={25} strokeWidth={1.8} aria-hidden="true" /></span>
+                    <span className="step-number">0{i + 1}</span>
+                  </div>
                   <h3>{title}</h3>
                   <p className="muted">{text}</p>
                 </li>
               ))}
             </ol>
           </section>
-          <ShelfDemo medicines={shelf} today={iso(0)} />
+          <ShelfDemo
+            medicines={hasShelf ? shelfData.medicines : shelf}
+            today={hasShelf ? shelfData.today : iso(0)}
+            isDemo={!hasShelf}
+            loading={shelfPreviewLoading}
+            error={user && shelfError && !shelfData ? shelfError : null}
+            onRetry={reloadShelf}
+          />
           <UnclearDate expires={scan.expires} />
-          <ReminderDemo iso={iso} />
+          <ReminderDemo iso={iso} {...reminderPreview} />
         </div>
         <section className="who" aria-labelledby="who">
           <div className="landing-wrap">

@@ -1,7 +1,7 @@
 import { monthShort, nextMonths } from '../lib/dates.js';
 
 /** The next 12 months as a blister strip. A filled pocket holds the number of medicines expiring that month. */
-export default function Blister({ today, medicines, selected, onSelect }) {
+export default function Blister({ today, medicines, selected, onSelect, animated = false }) {
   const months = nextMonths(today, 12);
   const counts = new Map();
   for (const { expiryDate, daysLeft } of medicines) {
@@ -22,7 +22,12 @@ export default function Blister({ today, medicines, selected, onSelect }) {
           onClick: () => onSelect(selected === month ? null : month),
         };
         return (
-          <Pocket key={month} className={`pocket ${tone} ${count ? 'full' : ''}`} {...interactive}>
+          <Pocket
+            key={month}
+            className={`pocket ${tone} ${count ? 'full' : ''} ${animated ? 'shelf-enter' : ''}`}
+            style={animated ? { '--i': i } : undefined}
+            {...interactive}
+          >
             <span className="pill num">{count || ''}</span>
             <span className="pocket-month">{name}{(i === 0 || month.endsWith('-01')) && <small> {month.slice(2, 4)}</small>}</span>
           </Pocket>
