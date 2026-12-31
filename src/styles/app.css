@@ -46,7 +46,20 @@ button.med-card:active { background: #f8fcfb; }
 .facts > div { display: grid; grid-template-columns: 124px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .facts dt { color: var(--muted); }
 .facts dd { overflow-wrap: anywhere; font-weight: 550; }
-.sheet-actions .btn { padding: 0 14px; }
+.stock-value { display: flex; align-items: center; gap: 10px; }
+.stock-edit { position: relative; display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; margin: -3px 0; border-radius: 50%; background: var(--brand-soft); color: var(--brand); transition: background 0.15s, color 0.15s; }
+.stock-edit::after { content: ''; position: absolute; inset: -7px; }
+.stock-edit:hover, .stock.open .stock-edit { background: var(--brand); color: #fff; }
+.facts > .stock { row-gap: 0; }
+.stock-body { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s var(--ease); }
+.stock.open .stock-body { grid-template-rows: 1fr; }
+.stock-body > div { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0.3s; }
+.stock.open .stock-body > div { visibility: visible; }
+.stock-body .use-box { margin: 10px 0 4px; }
+.stock-body .btn { flex: 1 1 auto; }
+.sheet-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sheet-actions .btn { min-height: 48px; padding: 0 12px; }
+.sheet-actions .wide { grid-column: 1 / -1; }
 
 /* Add medicine */
 .drop { display: grid; justify-items: center; gap: 12px; padding: 56px 24px; text-align: center; border: 2px dashed var(--line-strong); border-radius: var(--radius-l); background: var(--surface); transition: border-color 0.2s, background 0.2s; }
@@ -120,12 +133,25 @@ button.med-card:active { background: #f8fcfb; }
 .setting-list > * { padding: 12px 0; }
 .setting-list > :last-child { padding-bottom: 0; }
 .reminder-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.reminder-slot { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 10px; border-radius: var(--radius-s); font-size: 14px; font-weight: 650; }
-.reminder-slot.filled { justify-content: space-between; background: var(--brand-soft); border: 1.5px solid #9ed8c2; color: var(--brand-deep); padding: 0 8px 0 12px; }
+.reminder-slot { grid-row: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 10px; border-radius: var(--radius-s); font-size: 14px; font-weight: 650; }
+/* Filled slots lie over the empty ones and slide to their place. */
+.reminder-slot.filled { position: relative; grid-column: 1; translate: calc(var(--slot) * (100% + 10px)); transition: translate 0.3s var(--ease); animation: slot-in 0.25s var(--ease); justify-content: space-between; background: var(--brand-soft); border: 1.5px solid #9ed8c2; color: var(--brand-deep); padding: 0 8px 0 12px; }
 .reminder-slot.empty-slot { border: 1.5px dashed var(--line-strong); color: var(--muted); background: var(--paper); font-weight: 500; }
-.slot-remove { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--brand); flex: none; transition: background 0.15s, color 0.15s; }
-.slot-remove:hover:not(:disabled) { background: var(--brand); color: #fff; }
-.slot-remove:disabled { opacity: 0.35; cursor: not-allowed; }
+@keyframes slot-in { from { opacity: 0; scale: 0.9; } }
+.slot-remove { position: relative; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--brand); flex: none; transition: background 0.15s, color 0.15s; }
+.slot-remove::after { content: ''; position: absolute; inset: -9px; }
+.slot-remove:hover:not([aria-disabled='true']) { background: var(--brand); color: #fff; }
+.slot-remove[aria-disabled='true'] { opacity: 0.35; cursor: not-allowed; }
+/* On phones the whole slot is the button, so there is no cross. */
+@media (max-width: 720px) {
+  .reminder-slot.filled { justify-content: center; padding: 0 8px; white-space: nowrap; }
+  .reminder-slot.filled:active { background: #cdebdf; }
+  .slot-remove { position: static; width: 0; margin-left: -6px; }
+  .slot-remove svg { display: none; }
+  .slot-remove::after { inset: 0; border-radius: var(--radius-s); }
+  .slot-remove:focus-visible { outline: none; }
+  .slot-remove:focus-visible::after { outline: 3px solid var(--brand); outline-offset: 2px; }
+}
 .verify-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 10px 16px; background: var(--brand-soft); font-size: 15px; }
 .verify-bar .link-btn { min-height: 28px; }
 

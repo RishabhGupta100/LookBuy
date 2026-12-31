@@ -2,6 +2,18 @@ import { daysLeftText, packDate } from '../lib/dates.js';
 
 const DOMES = Array.from({ length: 10 }, (_, i) => ({ x: 62 + (i % 5) * 94, y: i < 5 ? 74 : 222 }));
 
+/** Dates for the example: made 16 months ago, expiring at the end of the month eight months ahead. */
+export function exampleScan() {
+  const now = new Date();
+  const at = (months, day) => new Date(Date.UTC(now.getFullYear(), now.getMonth() + months, day));
+  const expires = at(9, 0);
+  return {
+    made: at(-16, 1).toISOString().slice(0, 10),
+    expires: expires.toISOString().slice(0, 10),
+    daysLeft: Math.round((expires - at(0, now.getDate())) / 86_400_000),
+  };
+}
+
 /** A drawn medicine strip, and what the app reads from it. Dates are passed in so the example never goes out of date. */
 export default function ScanDemo({ made, expires, daysLeft }) {
   const print = (iso) => `${iso.slice(5, 7)}/${iso.slice(0, 4)}`;

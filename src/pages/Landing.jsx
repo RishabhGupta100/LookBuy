@@ -4,7 +4,7 @@ import { Link, NavLink } from 'react-router';
 import Blister from '../components/Blister.jsx';
 import BottomNav from '../components/BottomNav.jsx';
 import MedicineCard from '../components/MedicineCard.jsx';
-import ScanDemo from '../components/ScanDemo.jsx';
+import ScanDemo, { exampleScan } from '../components/ScanDemo.jsx';
 import { Accordion, Logo } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { BUCKETS, bucketOf, fullDate, packDate } from '../lib/dates.js';
@@ -53,14 +53,9 @@ function useExamples() {
     const now = new Date();
     const at = (months, days) => new Date(Date.UTC(now.getFullYear(), now.getMonth() + months, days));
     const iso = (days) => at(0, now.getDate() + days).toISOString().slice(0, 10);
-    const expires = at(9, 0); // last day of the month, eight months ahead
     return {
       iso,
-      scan: {
-        made: at(-16, 1).toISOString().slice(0, 10),
-        expires: expires.toISOString().slice(0, 10),
-        daysLeft: Math.round((expires - at(0, now.getDate())) / 86_400_000),
-      },
+      scan: exampleScan(),
       shelf: EXAMPLES.map(([name, daysLeft, quantity, unit, location]) => ({ id: name, name, daysLeft, quantity, unit, location, batchNo: '', status: 'active', expiryDate: iso(daysLeft), expiryPrecision: 'day' })),
     };
   }, []);

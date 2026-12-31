@@ -1,4 +1,4 @@
-import { AlarmClock, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlarmClock, Minus, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { imageUrl, post, put, remove } from '../lib/api.js';
 import { bucketOf, daysLeftText, formValue, fullDate, packDate } from '../lib/dates.js';
@@ -18,6 +18,7 @@ export const toForm = (medicine) => ({
 export default function MedicineSheet({ medicine, defaultDays, onChange, onRemove, onClose }) {
   const [mode, setMode] = useState('view');
   const [amount, setAmount] = useState(1);
+  const [stockOpen, setStockOpen] = useState(false);
   const [busy, setBusy] = useState('');
   const toast = useToast();
   const finished = medicine.status === 'finished';
@@ -50,6 +51,25 @@ export default function MedicineSheet({ medicine, defaultDays, onChange, onRemov
     ['Composition', medicine.composition],
     ['Notes', medicine.notes],
   ].filter(([, value]) => value);
+
+  const stockControls = (
+    <div className="use-box">
+      <div className="stepper" role="group" aria-label="How many">
+        <button type="button" className="icon-btn" aria-label="One fewer" disabled={amount <= 1} onClick={() => setAmount(amount - 1)}><Minus size={18} /></button>
+        <output className="num">{Math.min(amount, medicine.quantity)}</output>
+        <button type="button" className="icon-btn" aria-label="One more" disabled={amount + 1 > medicine.quantity} onClick={() => setAmount(amount + 1)}><Plus size={18} /></button>
+      </div>
+      <Button
+        busy={busy === 'use'}
+        disabled={Boolean(busy)}
+        variant={expired ? 'plain' : 'primary'}
+        onClick={() => act('use', () => post(`${path}/use`, { quantity: Math.min(amount, medicine.quantity) }), (next) => (next.status === 'finished' ? 'All used. Moved to Finished' : `${quantityText(next)} left`), () => setAmount(1))}
+      >
+        {expired ? 'Remove from stock' : 'Mark used'}
+      </Button>
+      <Button variant="plain" busy={busy === 'finish'} disabled={Boolean(busy)} onClick={() => act('finish', () => post(`${path}/finish`), 'Moved to Finished')}>{expired ? 'Discarded all' : 'None left'}</Button>
+    </div>
+  );
 
   return (
     <Sheet title={mode === 'edit' ? 'Edit medicine' : medicine.name} onClose={onClose}>
@@ -88,34 +108,29 @@ export default function MedicineSheet({ medicine, defaultDays, onChange, onRemov
             {medicine.images.length > 0 && (
               <div className="sheet-photos">{medicine.images.map((id, i) => <img key={id} src={imageUrl(id)} crossOrigin="use-credentials" alt={`${medicine.name}, photo ${i + 1}`} />)}</div>
             )}
-            {!finished && (
-              <div className="use-box">
-                <div className="stepper" role="group" aria-label="How many">
-                  <button type="button" className="icon-btn" aria-label="One fewer" disabled={amount <= 1} onClick={() => setAmount(amount - 1)}><Minus size={18} /></button>
-                  <output className="num">{Math.min(amount, medicine.quantity)}</output>
-                  <button type="button" className="icon-btn" aria-label="One more" disabled={amount + 1 > medicine.quantity} onClick={() => setAmount(amount + 1)}><Plus size={18} /></button>
+            <dl className="facts">
+              {facts.map(([label, value]) => (label === 'In stock' && !finished ? (
+                <div key={label} className={`stock ${stockOpen ? 'open' : ''}`}>
+                  <dt>{label}</dt>
+                  <dd className="stock-value">
+                    {value}
+                    <button type="button" className="stock-edit" aria-label="Change stock" title="Change stock" aria-expanded={stockOpen} onClick={() => setStockOpen(!stockOpen)}>
+                      {stockOpen ? <X size={16} aria-hidden="true" /> : <Pencil size={15} aria-hidden="true" />}
+                    </button>
+                  </dd>
+                  <dd className="stock-body"><div>{stockControls}</div></dd>
                 </div>
-                <Button
-                  busy={busy === 'use'}
-                  disabled={Boolean(busy)}
-                  variant={expired ? 'plain' : 'primary'}
-                  onClick={() => act('use', () => post(`${path}/use`, { quantity: Math.min(amount, medicine.quantity) }), (next) => (next.status === 'finished' ? 'All used. Moved to Finished' : `${quantityText(next)} left`), () => setAmount(1))}
-                >
-                  {expired ? 'Remove from stock' : 'Mark used'}
-                </Button>
-                <Button variant="quiet" busy={busy === 'finish'} disabled={Boolean(busy)} onClick={() => act('finish', () => post(`${path}/finish`), 'Moved to Finished')}>{expired ? 'Discarded all' : 'None left'}</Button>
-              </div>
-            )}
-            <dl className="facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+              ) : <div key={label}><dt>{label}</dt><dd>{value}</dd></div>))}
+            </dl>
             {medicine.snoozedUntil && !finished && !expired && <p className="small muted">Reminders are paused until {fullDate(medicine.snoozedUntil)}.</p>}
-            <div className="row wrap sheet-actions">
-              <Button variant="plain" onClick={() => setMode('edit')}><Pencil size={17} /> {finished ? 'Edit or restock' : 'Edit'}</Button>
+            <div className="sheet-actions">
               {!finished && medicine.daysLeft > 0 && medicine.daysLeft <= 90 && (
-                <Button variant="plain" busy={busy === 'snooze'} disabled={Boolean(busy)} onClick={() => act('snooze', () => post(`${path}/snooze`, { days: snoozeDays }), `Reminder paused for ${snoozeDays} day${snoozeDays === 1 ? '' : 's'}`)}>
+                <Button variant="plain" className="wide" busy={busy === 'snooze'} disabled={Boolean(busy)} onClick={() => act('snooze', () => post(`${path}/snooze`, { days: snoozeDays }), `Reminder paused for ${snoozeDays} day${snoozeDays === 1 ? '' : 's'}`)}>
                   <AlarmClock size={17} /> Snooze {snoozeDays} day{snoozeDays === 1 ? '' : 's'}
                 </Button>
               )}
-              <Button variant="quiet" onClick={() => setMode('delete')}><Trash2 size={17} /> Delete</Button>
+              <Button onClick={() => setMode('edit')}><Pencil size={17} /> {finished ? 'Edit or restock' : 'Edit'}</Button>
+              <Button variant="danger-soft" onClick={() => setMode('delete')}><Trash2 size={17} /> Delete</Button>
             </div>
           </div>
         );

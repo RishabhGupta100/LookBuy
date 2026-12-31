@@ -22,7 +22,7 @@ function getPageMeta(pathname) {
 
 export default function AppLayout() {
   const { user, check } = useAccount();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const compact = useCompactHeader();
   const [inbox, setInbox] = useState(null);
   const userId = user?.id;
@@ -52,7 +52,7 @@ export default function AppLayout() {
       </main>
     );
   }
-  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
+  if (!user) return <Navigate to="/login" replace />;
 
   const unread = inbox?.unread ?? 0;
   const [, pageTitle, PageIcon] = getPageMeta(pathname);

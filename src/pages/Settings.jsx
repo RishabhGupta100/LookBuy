@@ -2,37 +2,66 @@ import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, CodeInput, Field, Sheet, Switch, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
-import { patch, post } from '../lib/api.js';
+import { api, post } from '../lib/api.js';
 import { useTitle } from '../lib/hooks.js';
 
 const DAY_CHOICES = [90, 60, 30, 15, 7];
 const MAX_REMINDERS = 3;
 
-function useSave() {
-  const { setUser } = useAccount();
+// Reminder changes on their way to the server: one request at a time, always the newest choice next.
+let saving = null;
+
+/** The screen changes at once and the server is told in the background. If that fails, the last saved choice returns. */
+function useReminders() {
+  const { user, setUser } = useAccount();
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const save = async (body, message) => {
-    setBusy(true);
-    try {
-      setUser((await patch('/account', body)).user);
-      toast(message);
-      return true;
-    } catch (error) {
-      toast(error.message, 'bad');
-      return false;
-    } finally {
-      setBusy(false);
+  const show = (reminders) => setUser((current) => current && { ...current, reminders });
+
+  const update = async (change) => {
+    const { daysBefore, email } = user.reminders;
+    const wanted = { daysBefore, email, ...change };
+    show(wanted);
+    if (saving) {
+      saving.wanted = wanted;
+      return;
     }
+    saving = { saved: user.reminders, wanted };
+    let failure = null;
+    while (saving.wanted) {
+      const next = saving.wanted;
+      saving.wanted = null;
+      try {
+        // keepalive: still sent if the person closes the page straight after the tap.
+        await api('/account', { method: 'PATCH', body: { reminders: next }, keepalive: true });
+        saving.saved = next;
+        failure = null;
+      } catch (error) {
+        failure = error;
+      }
+    }
+    const { saved } = saving;
+    saving = null;
+    show(saved);
+    if (failure) toast(`Your change was not saved. ${failure.message}`, 'bad');
   };
-  return [save, busy];
+  return [user, update];
+}
+
+/** Seconds left before another code can be sent. */
+function useCountdown() {
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return undefined;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+  return [wait, setWait];
 }
 
 function ReminderSettings() {
-  const { user } = useAccount();
+  const [user, update] = useReminders();
+  const toast = useToast();
   const { daysBefore, email } = user.reminders;
-  const [save, busy] = useSave();
-  const update = (change) => save({ reminders: { daysBefore, email, ...change } }, 'Reminder settings saved');
 
   const selected = daysBefore.filter((day) => DAY_CHOICES.includes(day)).sort((a, b) => b - a).slice(0, MAX_REMINDERS);
   const available = DAY_CHOICES.filter((day) => !selected.includes(day));
@@ -44,7 +73,10 @@ function ReminderSettings() {
     update({ daysBefore: [...selected, day].sort((a, b) => b - a) });
   };
   const removeDay = (day) => {
-    if (selected.length <= 1) return;
+    if (selected.length <= 1) {
+      toast('Keep at least one reminder');
+      return;
+    }
     update({ daysBefore: selected.filter((value) => value !== day) });
   };
 
@@ -58,34 +90,32 @@ function ReminderSettings() {
       </div>
 
       <div className="reminder-slots" aria-label="Selected reminders">
-        {Array.from({ length: MAX_REMINDERS }, (_, index) => {
-          const day = selected[index];
-          return day ? (
-            <div key={day} className="reminder-slot filled num">
-              <span>{day} days</span>
-              <button
-                type="button"
-                className="slot-remove"
-                aria-label={`Remove ${day} days reminder`}
-                disabled={busy || selected.length <= 1}
-                onClick={() => removeDay(day)}
-              >
-                <X size={14} strokeWidth={2.5} aria-hidden="true" />
-              </button>
-            </div>
-          ) : (
-            <div key={`empty-${index}`} className="reminder-slot empty-slot" aria-hidden="true">
-              Slot {index + 1}
-            </div>
-          );
-        })}
+        {Array.from({ length: MAX_REMINDERS }, (_, index) => (
+          <div key={`empty-${index}`} className="reminder-slot empty-slot" style={{ gridColumn: index + 1, visibility: index < selected.length ? 'hidden' : undefined }} aria-hidden="true">
+            Slot {index + 1}
+          </div>
+        ))}
+        {selected.map((day, index) => (
+          <div key={day} className="reminder-slot filled num" style={{ '--slot': index }}>
+            <span>{day} days</span>
+            <button
+              type="button"
+              className="slot-remove"
+              aria-label={`Remove ${day} days reminder`}
+              aria-disabled={selected.length <= 1}
+              onClick={() => removeDay(day)}
+            >
+              <X size={14} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          </div>
+        ))}
       </div>
 
       <Field
         as="select"
         label={full ? 'Maximum 3 reminders selected' : 'Add a reminder'}
         value=""
-        disabled={busy || full || available.length === 0}
+        disabled={full || available.length === 0}
         onChange={addDay}
         help={full ? 'Remove one above to choose a different day.' : 'Pick how many days before expiry to be reminded.'}
       >
@@ -99,7 +129,7 @@ function ReminderSettings() {
 
       <div className="setting-list">
         <Switch label="In the app" help="Always on" checked disabled onChange={() => {}} />
-        <Switch label="By email" help={user.emailVerified ? user.email : `${user.email}, not confirmed yet`} checked={email} disabled={busy} onChange={(value) => update({ email: value })} />
+        <Switch label="By email" help={user.emailVerified ? user.email : `${user.email}, not confirmed yet`} checked={email} onChange={(value) => update({ email: value })} />
         <Switch label="On WhatsApp" help="Coming later" checked={false} disabled onChange={() => {}} />
       </div>
     </section>
@@ -113,15 +143,9 @@ function EmailForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
-  const [wait, setWait] = useState(0);
+  const [wait, setWait] = useCountdown();
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState('');
-
-  useEffect(() => {
-    if (wait <= 0) return undefined;
-    const timer = setTimeout(() => setWait((current) => Math.max(0, current - 1)), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
 
   const sendOtp = async (event) => {
     event?.preventDefault();
@@ -196,31 +220,73 @@ function EmailForm() {
 function PasswordForm() {
   const empty = { current: '', password: '' };
   const [form, setForm] = useState(empty);
+  const [sentTo, setSentTo] = useState('');
+  const [code, setCode] = useState('');
+  const [wait, setWait] = useCountdown();
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
   const toast = useToast();
-  const submit = async (event) => {
-    event.preventDefault();
-    setBusy(true);
+
+  const sendOtp = async (event) => {
+    event?.preventDefault();
+    setBusy('send');
     setError('');
     try {
-      await post('/account/password', form);
+      const data = await post('/account/password/send-otp', { password: form.current });
+      setSentTo(data.email);
+      setCode('');
+      setWait(data.retryAfterSeconds ?? 45);
+      toast(`OTP sent to ${data.email}`);
+    } catch (failure) {
+      if (failure.retryAfterSeconds) setWait(failure.retryAfterSeconds);
+      setError(failure.message);
+    }
+    setBusy('');
+  };
+
+  const change = async (event) => {
+    event.preventDefault();
+    setBusy('change');
+    setError('');
+    try {
+      await post('/account/password', { ...form, code });
       setForm(empty);
+      setSentTo('');
+      setCode('');
+      setWait(0);
       toast('Password changed. Other devices are signed out');
     } catch (failure) {
       setError(failure.message);
+      if (failure.code === 'bad_code' || failure.code === 'otp_locked') setCode('');
     }
-    setBusy(false);
+    setBusy('');
   };
+
+  if (sentTo) {
+    return (
+      <form className="panel stack" onSubmit={change}>
+        <h2>Password</h2>
+        <p className="small">Enter the 6-digit OTP sent to <strong>{sentTo}</strong> to change your password.</p>
+        <CodeInput value={code} error={error} onChange={(value) => { setCode(value); setError(''); }} />
+        <div className="row wrap between">
+          <Button type="submit" busy={busy === 'change'} disabled={!/^\d{6}$/.test(code) || Boolean(busy)}>Verify &amp; change password</Button>
+          <Button type="button" variant="quiet" busy={busy === 'send'} disabled={wait > 0 || Boolean(busy)} onClick={() => sendOtp()}>
+            {wait > 0 ? `Resend in ${wait}s` : 'Resend OTP'}
+          </Button>
+        </div>
+        <div><button type="button" className="link-btn small" onClick={() => { setSentTo(''); setCode(''); setError(''); }}>Back</button></div>
+      </form>
+    );
+  }
   return (
-    <form className="panel stack" onSubmit={submit}>
+    <form className="panel stack" onSubmit={sendOtp}>
       <h2>Password</h2>
       <div className="form-grid">
         <Field label="Current password" type="password" required autoComplete="current-password" value={form.current} onChange={(current) => setForm({ ...form, current })} />
         <Field label="New password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" help="At least 8 characters" value={form.password} onChange={(password) => setForm({ ...form, password })} />
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <div><Button type="submit" variant="plain" busy={busy}>Change password</Button></div>
+      <div><Button type="submit" variant="plain" busy={busy === 'send'} disabled={wait > 0}>{wait > 0 ? `Send again in ${wait}s` : 'Send OTP to change password'}</Button></div>
     </form>
   );
 }
@@ -231,15 +297,9 @@ function DeleteAccount({ onClose }) {
   const [step, setStep] = useState('password');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
-  const [wait, setWait] = useState(0);
+  const [wait, setWait] = useCountdown();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
-
-  useEffect(() => {
-    if (wait <= 0) return undefined;
-    const timer = setTimeout(() => setWait((current) => Math.max(0, current - 1)), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
 
   const sendOtp = async (event) => {
     event?.preventDefault();

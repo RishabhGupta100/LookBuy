@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { ToastProvider } from './components/ui.jsx';
 import { AccountProvider } from './lib/account.jsx';
-import { Forgot, Login, Register } from './pages/Auth.jsx';
+import { AuthLayout, Forgot, Login, Register } from './pages/Auth.jsx';
 import Landing from './pages/Landing.jsx';
 import NotFound from './pages/NotFound.jsx';
 
@@ -24,9 +24,11 @@ export default function App() {
           <Suspense fallback={null}>
             <Routes>
               <Route path="/" element={<Landing />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/forgot" element={<Forgot />} />
+              <Route element={<AuthLayout />}>
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/forgot" element={<Forgot />} />
+              </Route>
               <Route element={<AppLayout />}>
                 <Route path="/shelf" element={<Shelf />} />
                 <Route path="/add" element={<AddMedicine />} />

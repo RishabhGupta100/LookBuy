@@ -23,10 +23,11 @@
 .tip.right { left: auto; right: 0; translate: 0; }
 .x-axis { display: flex; justify-content: space-between; margin: 8px 0 12px 36px; }
 .chart summary { cursor: pointer; color: var(--brand); font-weight: 600; min-height: 28px; }
-.mini-table { max-height: 220px; overflow: auto; margin-top: 8px; }
-.mini-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mini-table { max-height: 220px; overflow: hidden auto; margin-top: 8px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.mini-table table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .mini-table :is(th, td) { text-align: left; padding: 6px 0; border-bottom: 1px solid var(--line); }
-.mini-table :is(th, td):last-child { text-align: right; }
+.mini-table :is(th, td):last-child { text-align: right; padding-right: 16px; }
+.mini-table th { position: sticky; top: 0; background: var(--surface); }
 
 .table-wrap { padding: 0; overflow-x: auto; transition: opacity 0.2s; }
 .table-wrap[aria-busy='true'] { opacity: 0.6; }

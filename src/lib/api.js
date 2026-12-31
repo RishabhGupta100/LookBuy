@@ -7,13 +7,14 @@ export class RequestError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, signal } = {}) {
+export async function api(path, { method = 'GET', body, signal, keepalive } = {}) {
   const isForm = body instanceof FormData;
   let res;
   try {
     res = await fetch(BASE + path, {
       method,
       signal,
+      keepalive,
       credentials: 'include',
       headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
       body: isForm ? body : body && JSON.stringify(body),

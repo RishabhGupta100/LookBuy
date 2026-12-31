@@ -84,6 +84,8 @@ a { color: var(--brand); text-underline-offset: 3px; }
 .btn-quiet:hover:not(:disabled) { background: var(--sunken); color: var(--ink); }
 .btn-danger { background: var(--expired); color: #fff; }
 .btn-danger:hover:not(:disabled) { background: #9f1239; }
+.btn-danger-soft { background: var(--expired-soft); color: var(--expired); }
+.btn-danger-soft:hover:not(:disabled) { background: var(--expired); color: #fff; }
 .btn.block { width: 100%; }
 .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--muted); position: relative; flex: none; }
 .icon-btn:hover { background: var(--sunken); color: var(--ink); }

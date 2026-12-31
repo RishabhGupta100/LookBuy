@@ -1,13 +1,27 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { PhoneArt, ShelfArt } from '../components/AuthArt.jsx';
 import { Button, CodeInput, Field, Logo, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { post } from '../lib/api.js';
 import { useTitle } from '../lib/hooks.js';
 
-/** Only paths inside the app are followed after sign-in, never an outside address. */
-const safeNext = (next) => (next && /^\/(?:shelf|add|reminders|settings|profile)(?:[/?]|$)/.test(next) ? next : '/shelf');
+/** Admins return to the admin page they came from, never to an outside address. Everyone else lands on their shelf. */
 const safeAdminNext = (next) => (next && /^\/admin(?:[/?]|$)/.test(next) ? next : '/admin');
+
+/** Shared by sign in, sign up and reset. Signing up shows the first scan, the others show a full shelf. */
+export function AuthLayout() {
+  const joining = useLocation().pathname === '/register';
+  return (
+    <div className="auth-split">
+      <aside key={joining ? 'phone' : 'shelf'} className={`auth-side ${joining ? 'phone' : 'shelf'}`} aria-label="About MedShelf">
+        <p className="auth-line">{joining ? 'Point your phone at a pack. The dates fill themselves in.' : 'Nothing on your shelf expires unnoticed.'}</p>
+        {joining ? <PhoneArt /> : <ShelfArt />}
+      </aside>
+      <Outlet />
+    </div>
+  );
+}
 
 export function AuthShell({ title, intro, children, footer, suffix }) {
   return (
@@ -130,14 +144,12 @@ export function Login() {
   const { user, setUser } = useAccount();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const rawNext = params.get('next');
-  const next = safeNext(rawNext);
   const [verify, setVerify] = useState(null);
   const { bind, busy, onSubmit, general } = useForm({ email: '', password: '' }, async (form) => {
     try {
       const data = await post('/auth/login', form);
       if (data.role === 'admin') {
-        navigate(safeAdminNext(rawNext), { replace: true });
+        navigate(safeAdminNext(params.get('next')), { replace: true });
         return;
       }
       setUser(data.user);
@@ -149,7 +161,7 @@ export function Login() {
       throw failure;
     }
   });
-  if (user) return <Navigate to={next} replace />;
+  if (user) return <Navigate to="/shelf" replace />;
   if (verify) {
     return (
       <VerifyEmailStep
@@ -161,7 +173,7 @@ export function Login() {
     );
   }
   return (
-    <AuthShell title="Sign in" footer={<>New here? <Link to="/register">Create an account</Link></>}>
+    <AuthShell title="Welcome back" intro="Sign in to see what to use first." footer={<>New here? <Link to="/register">Create an account</Link></>}>
       <form className="stack" onSubmit={onSubmit}>
         <Field label="Email" type="email" required autoComplete="email" {...bind('email')} />
         <Field label="Password" type="password" required autoComplete="current-password" {...bind('password')} />
@@ -197,7 +209,7 @@ export function Register() {
     );
   }
   return (
-    <AuthShell title="Create an account" footer={<>Already have one? <Link to="/login">Sign in</Link></>}>
+    <AuthShell title="Create your account" intro="Start with one pack. Add the rest when you like." footer={<>Already have one? <Link to="/login">Sign in</Link></>}>
       <form className="stack" onSubmit={onSubmit}>
         <Field label="Your name" required maxLength={80} autoComplete="name" {...bind('name')} />
         <Field label="Clinic or shop name (optional)" maxLength={120} autoComplete="organization" {...bind('businessName')} />
