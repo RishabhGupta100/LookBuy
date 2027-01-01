@@ -21,6 +21,9 @@ async function pack({ w = 1200, h = 700, bg = '#d6dcdb', ink = '#1d2b3a', lines,
   }
   return image.jpeg({ quality }).toBuffer();
 }
+/** Dots in a 5 by 7 grid, as coding machines print them. Rows nearly touch, which is what makes them hard. */
+const GRID = { 0: ['01110', '10001', '10011', '10101', '11001', '10001', '01110'], 1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'], 2: ['01110', '10001', '00001', '00110', '01000', '10000', '11111'], 5: ['11111', '10000', '11110', '00001', '00001', '10001', '01110'], 6: ['00110', '01000', '10000', '11110', '10001', '10001', '01110'], 8: ['01110', '10001', '10001', '01110', '10001', '10001', '01110'], '/': ['00000', '00001', '00010', '00100', '01000', '10000', '00000'], '.': ['00000', '00000', '00000', '00000', '00000', '01100', '01100'] };
+const dotted = (text, x, y) => [...text].flatMap((sign, n) => GRID[sign].flatMap((row, r) => [...row].flatMap((dot, c) => (dot === '1' ? [['.', x + n * 36 + c * 6, y + r * 6, 14, { fill: '#8a8f92' }]] : []))));
 const strip = [
   ['Paracetamol Tablets IP 650 mg', 60, 110, 44, { weight: 700 }], ['CROZIN 650', 60, 210, 92, { weight: 800 }],
   ['Each uncoated tablet contains: Paracetamol IP 650 mg', 60, 270, 26],
@@ -40,6 +43,7 @@ export const samples = [
   { id: 'syrup-two-digit', photo: () => pack({ bg: '#fff8ea', h: 760, lines: [['KoffSoft Syrup', 60, 150, 84, { weight: 800, fill: '#7a3b00' }], ['Dextromethorphan Hydrobromide Syrup 100 ml', 60, 210, 32], ['BATCH KS118B', 60, 450, 36], ['MFD 11/25', 60, 505, 36], ['EXP 10/27', 60, 560, 36], ['MRP ₹118.00 incl. of all taxes', 60, 615, 36], ['Mkt. by Greenleaf Healthcare Limited', 60, 700, 28]] }), want: { name: /koffsoft/i, expiry: '2027-10', made: '2025-11', batch: 'KS118B', mrp: 118 } },
   { id: 'one-line', photo: () => pack({ bg: '#e9ecec', h: 420, lines: [['PANTODAC 40', 60, 130, 84, { weight: 800 }], ['Pantoprazole Gastro-resistant Tablets IP 40 mg', 60, 185, 32], ['B.No. 7K0142   MFG. NOV.25   EXP. OCT.28', 60, 330, 38, { font: 'Courier New', weight: 700 }]] }), want: { name: /pantodac 40/i, expiry: '2028-10', made: '2025-11', batch: '7K0142' } },
   { id: 'best-before', photo: () => pack({ bg: '#fff', h: 560, lines: [['VitaPlus C 500', 60, 130, 84, { weight: 800 }], ['Batch: VC771', 60, 330, 36], ['Mfg. Date: 05/2026', 60, 385, 36], ['Best before 24 months from manufacture', 60, 440, 36]] }), want: { name: /vitaplus ?c ?500/i, made: '2026-05', batch: 'VC771', check: true } },
+  { id: 'dotted-dates', photo: () => pack({ bg: '#eef1f0', w: 1500, h: 500, lines: [['Topisal-3%', 60, 110, 80, { weight: 700, fill: '#8a1f7a' }], ['Lotion', 300, 170, 44, { weight: 700 }], ['Batch No.', 760, 110, 42], ['Mfg. Date', 760, 190, 42], ['Expiry Date', 760, 270, 42], ['M.R.P.', 760, 350, 42], ...dotted('06/26', 1070, 180), ...dotted('05/28', 1070, 228), ...dotted('152.00', 1105, 276)] }), want: { name: /topisal/i, expiry: '2028-05', made: '2026-06', mrp: 152, check: null } },
   { id: 'not-medicine', photo: () => pack({ bg: '#ffe9a8', lines: [['Masala Chips', 60, 200, 110, { weight: 800 }], ['Net weight 52 g', 60, 300, 40]] }), want: { none: true } },
   { id: 'blank', photo: () => pack({ lines: [] }), want: { none: true } },
 ];

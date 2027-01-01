@@ -1,6 +1,4 @@
-import { Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { packDate } from '../lib/dates.js';
 import { Accordion, Button, DateField, Field } from './ui.jsx';
 
 export const UNITS = ['strips', 'boxes', 'bottles', 'vials', 'ampoules', 'tubes', 'tablets', 'pieces', 'kits'];
@@ -34,13 +32,12 @@ export const emptyForm = {
   quantity: '', unit: 'strips', mrp: '', supplier: '', location: '', notes: '', reminderDays: '',
 };
 
-/** confirm: { reasons, crop } when the photo reader was unsure of the expiry date. */
-export default function MedicineForm({ initial, confirm, defaultDays, submitLabel, onSubmit, secondary }) {
+/** doubt: { reasons, crop } when the photo reader was unsure of the expiry date. Shown as a hint, it never blocks saving. */
+export default function MedicineForm({ initial, doubt, defaultDays, submitLabel, onSubmit, secondary }) {
   const [form, setForm] = useState({ ...emptyForm, ...initial });
   const [errors, setErrors] = useState({});
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState('');
-  const [confirmed, setConfirmed] = useState(!confirm);
   const root = useRef(null);
 
   useEffect(() => {
@@ -58,7 +55,6 @@ export default function MedicineForm({ initial, confirm, defaultDays, submitLabe
 
   const submit = async (action) => {
     const found = check(form);
-    if (!found.expiryDate && !confirmed) found.expiryDate = 'Compare this date with the pack, then confirm it.';
     setErrors(found);
     setFailure('');
     if (Object.keys(found).length) return;
@@ -75,23 +71,19 @@ export default function MedicineForm({ initial, confirm, defaultDays, submitLabe
     }
   };
 
-  const expiryIsDate = isDate(form.expiryDate);
   return (
     <form ref={root} className="stack" noValidate onSubmit={(event) => { event.preventDefault(); submit('save'); }}>
       <Field label="Medicine name" maxLength={120} autoComplete="off" {...bind('name')} />
-      <div className={`expiry-block ${confirmed ? '' : 'unsure'}`}>
+      <div className={`expiry-block ${doubt ? 'unsure' : ''}`}>
         <div className="form-grid dates">
           <DateField label="Manufacturing date (optional)" {...bind('manufactureDate')} />
           <DateField label="Expiry date" {...bind('expiryDate')} />
         </div>
-        {confirm && (
+        {doubt && (
           <div className="confirm">
-            {confirm.crop && <img src={confirm.crop} alt="Close-up of the printed expiry date" />}
+            {doubt.crop && <img src={doubt.crop} alt="Close-up of the printed expiry date" />}
             <div>
-              {confirm.reasons.map((reason) => <p key={reason} className="small">{reason}</p>)}
-              <Button variant={confirmed ? 'plain' : 'primary'} disabled={!expiryIsDate} aria-pressed={confirmed} onClick={() => { setConfirmed(!confirmed); setErrors({}); }}>
-                <Check size={18} /> {confirmed ? 'Date confirmed' : expiryIsDate ? `Yes, it says ${packDate(form.expiryDate.length === 7 ? `${form.expiryDate}-01` : form.expiryDate, form.expiryDate.length === 7 ? 'month' : 'day')}` : 'Enter the date first'}
-              </Button>
+              {doubt.reasons.map((reason) => <p key={reason} className="small">{reason}</p>)}
             </div>
           </div>
         )}

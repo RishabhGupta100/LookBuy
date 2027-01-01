@@ -30,6 +30,6 @@ test('reads drawn packs with the real model', async () => {
     assert.equal(fields.manufactureDate, want.made, id);
     assert.equal(fields.batchNo, want.batch ?? '', id);
     if (want.mrp) assert.equal(fields.mrp, want.mrp, id);
-    assert.equal(sure, !want.check, id);
+    if (want.check !== null) assert.equal(sure, !want.check, id);
   }
 });

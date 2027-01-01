@@ -32,7 +32,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+/* Room for the scrollbar is always kept, so the header does not move between short and long pages. */
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scrollbar-gutter: stable; }
 body {
   margin: 0;
   background: var(--paper);
@@ -164,6 +165,8 @@ a { color: var(--brand); text-underline-offset: 3px; }
 .header-title { display: inline-flex; align-items: center; gap: 10px; min-width: 0; animation: header-title-in 0.28s var(--ease); }
 .header-title-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 10px; background: linear-gradient(145deg, #e6f6f0, #d1efe4); border: 1px solid #b8e1d2; color: var(--brand); box-shadow: 0 2px 8px rgb(4 120 87 / 10%); }
 .header-title-text { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
+/* One width for the logo and every page name, so the menu beside them stays in place. */
+@media (min-width: 901px) { .topbar .header-title, .landing-topbar .logo { min-width: 168px; } }
 @keyframes header-title-in { from { opacity: 0; transform: translateY(4px); } }
 .tabs { position: relative; display: flex; gap: 4px; }
 .tabs > :is(a, button) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; color: var(--muted); font-weight: 550; text-decoration: none; white-space: nowrap; transition: color 0.15s; }

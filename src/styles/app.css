@@ -161,7 +161,8 @@ button.med-card:active { background: #f8fcfb; }
   .slot-remove:focus-visible { outline: none; }
   .slot-remove:focus-visible::after { outline: 3px solid var(--brand); outline-offset: 2px; }
 }
-.verify-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 10px 16px; background: var(--brand-soft); font-size: 15px; }
+/* A card of its own, apart from the header, so the header looks the same on pages without it. */
+.verify-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; width: fit-content; max-width: calc(100% - 32px); margin: 20px auto 0; padding: 10px 20px; border: 1px solid #c3e4d7; border-radius: var(--radius); background: var(--brand-soft); font-size: 15px; }
 .verify-bar .link-btn { min-height: 28px; }
 
 /* Sign in */

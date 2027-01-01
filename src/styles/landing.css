@@ -28,7 +28,6 @@ main h2[id] { scroll-margin-top: 104px; }
 .login-pill { min-height: 42px; padding: 0 20px; background: var(--brand-soft); border-color: #bfe2d5; color: var(--brand); font-weight: 650; }
 .login-pill:hover { background: #d6efe5; border-color: var(--brand); color: var(--brand-deep); }
 .landing-topbar.plain { margin-bottom: 0; }
-.landing-topbar .find-link { min-height: 42px; }
 :is(.hero, .closing) :focus-visible { outline-color: #fff; }
 
 .scan { position: relative; padding-bottom: 84px; }

@@ -15,6 +15,12 @@ import { shrinkPhoto } from '../lib/photos.js';
 const MAX_PHOTOS = 3;
 // The shortest time the first bar shows, in ms: with the reader already on the phone, and while it still downloads.
 const BAR_TIME = { ready: 1500, downloading: 3000 };
+// The bar runs quickly to 80%, then spends the rest of the wait on the last 20%.
+const FAST = { work: 0.3, shown: 0.8 };
+/** How full the bar looks when this share of the wait is over. Both go from 0 to 1. */
+const barAt = (share) => (share < FAST.work
+  ? (share / FAST.work) * FAST.shown
+  : FAST.shown + ((share - FAST.work) / (1 - FAST.work)) * (1 - FAST.shown));
 
 /** Cuts the printed expiry date out of the photo so it can sit beside the field. */
 async function cropExpiry(url, box) {
@@ -108,8 +114,8 @@ export default function AddMedicine() {
     mine.timer = setInterval(() => {
       const value = Math.min((performance.now() - began) / least, waiting ? getProgress() : 1);
       if (value >= 1) stopBar();
-      else setProgress(value);
-    }, 100);
+      else setProgress(barAt(value));
+    }, 50);
   };
 
   const startReading = ({ url, blob }) => {
@@ -267,7 +273,7 @@ export default function AddMedicine() {
               <MedicineForm
                 key={round}
                 initial={initial}
-                confirm={fields?.needsCheck ? { reasons: fields.reasons, crop: scan.crop } : null}
+                doubt={fields?.needsCheck ? { reasons: fields.reasons, crop: scan.crop } : null}
                 defaultDays={user.reminders.daysBefore}
                 submitLabel="Save to shelf"
                 secondary="Save and add another"
