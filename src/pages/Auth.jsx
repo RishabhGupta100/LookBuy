@@ -14,7 +14,7 @@ export function AuthLayout() {
   const joining = useLocation().pathname === '/register';
   return (
     <div className="auth-split">
-      <aside key={joining ? 'phone' : 'shelf'} className={`auth-side ${joining ? 'phone' : 'shelf'}`} aria-label="About DawaLok">
+      <aside key={joining ? 'phone' : 'shelf'} className={`auth-side ${joining ? 'phone' : 'shelf'}`} aria-label="About PingPharma">
         {joining && <p className="auth-line">Point your phone at a pack. The dates fill themselves in.</p>}
         {joining ? <PhoneArt /> : <ShelfArt />}
       </aside>

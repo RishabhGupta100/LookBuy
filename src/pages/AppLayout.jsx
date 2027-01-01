@@ -1,7 +1,6 @@
 import { Bell, CreditCard, LayoutGrid, Plus, Search, Settings as SettingsIcon, User } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
-import BottomNav from '../components/BottomNav.jsx';
 import { Button, FindLink, Tabs } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { api } from '../lib/api.js';
@@ -48,7 +47,7 @@ export default function AppLayout() {
   if (user === false) {
     return (
       <main className="empty" style={{ minHeight: '80svh', alignContent: 'center' }}>
-        <h1>DawaLok is not responding</h1>
+        <h1>PingPharma is not responding</h1>
         <p>Check your connection. Your shelf is safe.</p>
         <Button onClick={check}>Try again</Button>
       </main>
@@ -87,7 +86,6 @@ export default function AppLayout() {
       </header>
       {!user.emailVerified && pathname !== '/add' && <VerifyEmail />}
       <Outlet context={context} />
-      <BottomNav />
     </div>
   );
 }

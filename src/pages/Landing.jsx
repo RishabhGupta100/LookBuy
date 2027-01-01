@@ -2,7 +2,6 @@ import { ArrowDown, BellRing, Camera, CircleAlert, Hash, Mail, Search } from 'lu
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import Blister from '../components/Blister.jsx';
-import BottomNav from '../components/BottomNav.jsx';
 import MedicineCard from '../components/MedicineCard.jsx';
 import ScanDemo, { exampleScan } from '../components/ScanDemo.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
@@ -10,7 +9,7 @@ import SiteHeader from '../components/SiteHeader.jsx';
 import { Accordion, LoadError } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { api, imageUrl } from '../lib/api.js';
-import { BUCKETS, bucketOf, fullDate, packDate } from '../lib/dates.js';
+import { BUCKETS, bucketOf, fullDate } from '../lib/dates.js';
 import '../styles/landing.css';
 import { trackSpotlight, useLoad, useReflow, useReveal, useTitle } from '../lib/hooks.js';
 
@@ -43,8 +42,8 @@ const PLACES = [
   ['Homes', 'Keep the family medicine box in order, including the strip someone opened last year and put back.'],
 ];
 const PRIVACY = [
-  ['Your photos stay in your account', 'Other DawaLok users cannot open them. The pack is read by our own reader or, when that is switched on, by an outside AI service.'],
-  ['No patient records', 'DawaLok keeps medicines, quantities and dates. It never asks who a medicine is for.'],
+  ['Your photos stay in your account', 'Other PingPharma users cannot open them. The pack is read by our own reader or, when that is switched on, by an outside AI service.'],
+  ['No patient records', 'PingPharma keeps medicines, quantities and dates. It never asks who a medicine is for.'],
   ['Delete everything, any time', 'Deleting your account removes your medicines, photos and reminders for good.'],
 ];
 const QUESTIONS = [
@@ -55,7 +54,7 @@ const QUESTIONS = [
   ['What happens when I use some of it?', 'Open the medicine and enter how much you used. The quantity goes down, and reminders stop when it is finished.'],
   ['Can I get reminders on WhatsApp?', 'On plans that include it. Reminders in the app and by email need no plan.'],
   ['Can other people see my stock?', 'Only if you want them to. Your stock stays private until you save a full store address on the Profile page. That turns on public visibility, and people searching for a medicine see the store, the price and whether it is in stock. You can turn it off there any time.'],
-  ['Do I need to install an app?', 'No. DawaLok runs in the browser on your phone or computer.'],
+  ['Do I need to install an app?', 'No. PingPharma runs in the browser on your phone or computer.'],
 ];
 
 function useExamples() {
@@ -174,29 +173,28 @@ function ReminderDemo({ iso, daysBefore, isDemo }) {
   );
 }
 
-function UnclearDate({ expires }) {
-  const printed = `EXP ${expires.slice(5, 7)}/${expires.slice(2, 4)}`;
+function UnclearDate() {
   return (
     <section className="split flip" aria-labelledby="unclear">
       <div className="split-text">
         <h2 id="unclear">When a date is hard to read, it asks you</h2>
         <p className="muted">Some strips have the date pressed into shiny foil with no ink. Glare and curves make it worse.</p>
-        <p className="muted">DawaLok does not quietly guess. It shows a close-up of the date beside what it read, and will not save until you confirm it.</p>
+        <p className="muted">PingPharma does not quietly guess. It shows a close-up of the date beside what it read, and will not save until you confirm it.</p>
       </div>
       <figure className="panel unclear">
-        <svg viewBox="0 0 420 150" role="img" aria-label={`Close-up of foil with ${printed} pressed into it without ink`}>
-          <rect width="420" height="150" fill="#c8dbd3" />
-          <path d="M-20 0h120L10 150h-120zM250 0h60l-90 150h-60z" fill="#d8e7e1" />
-          <g fontSize="52" fontWeight="700" letterSpacing="3" textAnchor="middle">
-            <text x="211.5" y="94.5" fill="#f1f7f5">{printed}</text>
-            <text x="209" y="92" fill="#9cb5ab">{printed}</text>
-            <text x="210" y="93" fill="#bdd0c8">{printed}</text>
-          </g>
-        </svg>
+        <div className="unclear-media">
+          <img
+            src="/blur%20expiry%20date.jpg"
+            alt="Close-up of a smudged expiry date reading 23/03/2023"
+            width="267"
+            height="138"
+            loading="lazy"
+          />
+        </div>
         <figcaption>
           <span>
             <span className="small muted">Expiry date</span>
-            <strong className="num">{packDate(expires, 'month')}</strong>
+            <strong className="num">23 Mar 2023</strong>
           </span>
           <span className="tag watch"><CircleAlert size={16} aria-hidden="true" /> Waiting for you to confirm</span>
         </figcaption>
@@ -294,8 +292,8 @@ export default function Landing() {
         <section className="hero">
           <div className="landing-wrap hero-grid">
             <div className="hero-text">
-              <h1>Track expiry dates. Find medicines nearby.</h1>
-              <p>Photograph a pack to save dates and get reminded before it expires—or search nearby medical stores to see who has the medicine you need in stock.</p>
+              <h1>Find medicines nearby. Track expiry dates.</h1>
+              <p>Search nearby medical stores to see who has the medicine you need in stock—or photograph a pack to save dates and get reminded before it expires.</p>
               <div className="hero-actions">
                 <Link className="btn btn-light btn-large" to={start}><Camera size={20} /> {startLabel}</Link>
                 <a className="btn btn-ghost btn-large" href="#how">See how it works</a>
@@ -330,7 +328,7 @@ export default function Landing() {
             error={user && shelfError && !shelfData ? shelfError : null}
             onRetry={reloadShelf}
           />
-          <UnclearDate expires={scan.expires} />
+          <UnclearDate />
           <ReminderDemo iso={iso} {...reminderPreview} />
         </div>
         <section className="who" aria-labelledby="who">
@@ -371,7 +369,6 @@ export default function Landing() {
         </section>
       </main>
       <SiteFooter />
-      {user && <BottomNav />}
     </>
   );
 }

@@ -7,7 +7,7 @@ import { useLoad, useTitle } from '../lib/hooks.js';
 import { useAdmin } from './shared.jsx';
 
 function state(item) {
-  if (item.id === 'gemini' && !(item.hasSecret && item.enabled)) return ['safe', 'DawaLok agent is reading photos'];
+  if (item.id === 'gemini' && !(item.hasSecret && item.enabled)) return ['safe', 'PingPharma agent is reading photos'];
   if (item.planned) return ['', item.hasSecret ? 'Saved for later' : 'Coming later'];
   if (!item.hasSecret) return ['watch', 'Not connected'];
   if (!item.enabled) return ['', 'Turned off'];

@@ -337,7 +337,12 @@ export default function AddMedicine() {
         </div>
       )}
       {error && <p className="error-text" role="alert" style={{ marginTop: 16 }}>{error}</p>}
-      {!reading && <p style={{ marginTop: 24, textAlign: 'center' }}><button type="button" className="link-btn" onClick={() => { setPhotos([]); setScan(null); setStage('form'); }}>Type the details without a photo</button></p>}
+      {!reading && (
+        <div className="drop-alt">
+          <span aria-hidden="true">or</span>
+          <button type="button" className="btn btn-plain" onClick={() => { setPhotos([]); setScan(null); setStage('form'); }}>Type the details without a photo</button>
+        </div>
+      )}
     </main>
   );
 }

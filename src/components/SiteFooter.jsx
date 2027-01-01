@@ -6,7 +6,7 @@ import { Logo } from './ui.jsx';
 export default function SiteFooter() {
   const { user } = useAccount();
   const groups = [
-    ['DawaLok', [['#how', 'How it works'], ['#reminders', 'Reminders'], ['#who', 'Who it is for'], ['#faq', 'Questions']]],
+    ['PingPharma', [['#how', 'How it works'], ['#reminders', 'Reminders'], ['#who', 'Who it is for'], ['#faq', 'Questions']]],
     ['Medicines', [['/find', 'Find a medicine'], [user ? '/profile' : '/register', 'List your medical store']]],
     ['Account', user ? [['/shelf', 'My shelf'], ['/settings', 'Settings'], ['/profile', 'Profile']] : [['/login', 'Login'], ['/register', 'Create account']]],
   ];
@@ -16,7 +16,7 @@ export default function SiteFooter() {
         <div className="footer-top">
           <div className="footer-about">
             <Logo />
-            <p>Keeps track of medicine expiry dates, and helps people find medicines at stores nearby.</p>
+            <p>Helps people find medicines at stores nearby, and keeps track of medicine expiry dates.</p>
           </div>
           {groups.map(([title, links]) => (
             <nav key={title} aria-label={title}>
@@ -28,8 +28,8 @@ export default function SiteFooter() {
           ))}
         </div>
         <div className="footer-end">
-          <p>© {new Date().getFullYear()} DawaLok</p>
-          <p>DawaLok helps you track stock. It does not give medical advice. Always check the pack before use.</p>
+          <p>© {new Date().getFullYear()} PingPharma</p>
+          <p>PingPharma helps you track stock. It does not give medical advice. Always check the pack before use.</p>
         </div>
       </div>
     </footer>

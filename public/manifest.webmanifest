@@ -1,7 +1,7 @@
 {
-  "name": "DawaLok",
-  "short_name": "DawaLok",
-  "description": "Medicine expiry reminders from a photo",
+  "name": "PingPharma",
+  "short_name": "PingPharma",
+  "description": "Nearby medicine finder and expiry reminders",
   "start_url": "/shelf",
   "display": "standalone",
   "background_color": "#f6fbf9",

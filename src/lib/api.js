@@ -21,7 +21,7 @@ export async function api(path, { method = 'GET', body, signal, keepalive } = {}
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new RequestError('Could not reach DawaLok. Check your connection and try again.');
+    throw new RequestError('Could not reach PingPharma. Check your connection and try again.');
   }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));

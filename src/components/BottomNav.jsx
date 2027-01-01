@@ -1,5 +1,6 @@
 import { Home, LayoutGrid, Plus, Settings as SettingsIcon, User } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
+import { useAccount } from '../lib/account.jsx';
 
 const ITEMS = [
   { to: '/', label: 'Home', Icon: Home, end: true },
@@ -8,6 +9,8 @@ const ITEMS = [
   { to: '/settings', label: 'Settings', Icon: SettingsIcon },
   { to: '/profile', label: 'Profile', Icon: User },
 ];
+
+const HIDDEN = /^\/(admin|login|register|forgot)(\/|$)/;
 
 function getActiveIndex(pathname) {
   // Medicine search is reached from Home and has no tab of its own.
@@ -19,46 +22,55 @@ function getActiveIndex(pathname) {
   return 1;
 }
 
-/** Sliding wave-notch mobile bottom nav: the curve and raised emerald bubble glide to the active tab. */
+/** Persistent sliding wave-notch mobile bottom nav: the curve and raised emerald bubble glide smoothly between tabs. */
 export default function BottomNav() {
+  const { user } = useAccount();
   const { pathname } = useLocation();
+  if (!user || HIDDEN.test(pathname)) return null;
   const activeIndex = getActiveIndex(pathname);
-  const notchLeft = `${activeIndex * 20 + 10}%`;
+  const slideStyle = { '--idx': activeIndex };
 
   return (
-    <nav className="bottom-nav" aria-label="Main">
+    <nav className="bottom-nav" aria-label="Main" style={slideStyle}>
       <div className="nav-wave-clip" aria-hidden="true">
-        <div className="nav-wave-mover" style={{ left: notchLeft }}>
-          <span className="nav-wave-wing left" />
-          <svg className="nav-wave-notch" viewBox="0 0 112 66" preserveAspectRatio="none">
-            <path
-              d="M0 0 C22 0 26 36 56 36 C86 36 90 0 112 0 L112 66 L0 66 Z"
-              fill="var(--surface)"
-            />
-            <path
-              d="M0 0.5 C22 0.5 26 36 56 36 C86 36 90 0.5 112 0.5"
-              fill="none"
-              stroke="var(--line)"
-              strokeWidth="1"
-            />
-          </svg>
-          <span className="nav-wave-wing right" />
+        <div className="nav-wave-slider">
+          <div className="nav-wave-mover">
+            <span className="nav-wave-wing left" />
+            <svg className="nav-wave-notch" viewBox="0 0 112 66" preserveAspectRatio="none">
+              <path
+                d="M0 0 C22 0 26 36 56 36 C86 36 90 0 112 0 L112 66 L0 66 Z"
+                fill="var(--surface)"
+              />
+              <path
+                d="M0 0.5 C22 0.5 26 36 56 36 C86 36 90 0.5 112 0.5"
+                fill="none"
+                stroke="var(--line)"
+                strokeWidth="1"
+              />
+            </svg>
+            <span className="nav-wave-wing right" />
+          </div>
         </div>
+      </div>
+
+      <div className="nav-bubble-track" aria-hidden="true">
+        <span className="nav-bubble" />
       </div>
 
       <div className="nav-items">
         {ITEMS.map(({ to, label, Icon, end }, index) => {
           const active = index === activeIndex;
+          const isAdd = to === '/add';
           return (
             <NavLink
               key={to}
               to={to}
               end={end}
-              className={active ? 'active' : ''}
+              className={`${active ? 'active' : ''}${isAdd ? ' nav-add' : ''}`.trim()}
               aria-label={label}
             >
               <span className="nav-icon-wrap">
-                <Icon size={active ? 22 : 20} strokeWidth={active ? 2.2 : 1.9} />
+                <Icon size={isAdd ? 23 : 21} strokeWidth={isAdd ? 2.5 : active ? 2.2 : 1.9} />
               </span>
               <span className="nav-label">{label}</span>
             </NavLink>

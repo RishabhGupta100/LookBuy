@@ -91,7 +91,8 @@ main h2[id] { scroll-margin-top: 104px; }
 .split-text .chip { min-width: 54px; padding: 0 12px; text-align: center; background: var(--surface); }
 .split-text .chip[aria-pressed='true'] { background: var(--brand); }
 .unclear { padding: 0; overflow: hidden; box-shadow: var(--shadow); }
-.unclear svg { display: block; width: 100%; }
+.unclear-media { display: block; aspect-ratio: 420 / 150; background: #141b1e; overflow: hidden; }
+.unclear-media img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; }
 .unclear figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; }
 .unclear figcaption > span:first-child { display: grid; }
 .unclear strong { font-size: 20px; }
