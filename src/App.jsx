@@ -14,6 +14,7 @@ const AddMedicine = lazy(() => import('./pages/AddMedicine.jsx'));
 const Reminders = lazy(() => import('./pages/Reminders.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
+const Plans = lazy(() => import('./pages/Plans.jsx'));
 const Find = lazy(() => import('./pages/Find.jsx'));
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
 
@@ -39,6 +40,7 @@ export default function App() {
                 <Route path="/add" element={<AddMedicine />} />
                 <Route path="/reminders" element={<Reminders />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/plans" element={<Plans />} />
                 <Route path="/profile" element={<Profile />} />
               </Route>
               <Route path="/app" element={<Navigate to="/shelf" replace />} />

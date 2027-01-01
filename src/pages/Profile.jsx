@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import StoreVisibility from '../components/StoreVisibility.jsx';
 import { Button, Field, userInitials, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
-import { patch } from '../lib/api.js';
-import { useTitle } from '../lib/hooks.js';
+import { api, patch } from '../lib/api.js';
+import { useLoad, useTitle } from '../lib/hooks.js';
+import { planDate } from '../lib/plans.js';
 
 const TYPES = [
   ['clinic', 'Clinic'],
@@ -13,6 +15,21 @@ const TYPES = [
   ['home', 'Home'],
   ['other', 'Other'],
 ];
+
+/** Hidden until there is a plan to see. */
+function PlanPanel({ plan }) {
+  const { data } = useLoad(() => api('/plans'));
+  if (!plan && !data?.plans.length) return null;
+  return (
+    <section className="panel row wrap between" aria-labelledby="plan">
+      <div>
+        <h2 id="plan">Your plan</h2>
+        <p className="muted small">{plan ? `${plan.name}, ${plan.current ? 'active until' : 'ended on'} ${planDate(plan.endsAt)}` : 'You have no plan yet.'}</p>
+      </div>
+      <Link className="btn btn-plain" to="/plans">{plan?.current ? 'Manage plan' : 'See plans'}</Link>
+    </section>
+  );
+}
 
 export default function Profile() {
   useTitle('Profile');
@@ -78,6 +95,7 @@ export default function Profile() {
         </Field>
           <Button type="submit" block busy={busy} disabled={!dirty || busy}>Save profile</Button>
         </form>
+        <PlanPanel plan={user.plan} />
         <StoreVisibility />
         <section className="panel row wrap between">
           <div>

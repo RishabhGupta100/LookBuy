@@ -15,7 +15,7 @@ function getActiveIndex(pathname) {
   if (pathname.startsWith('/shelf')) return 1;
   if (pathname.startsWith('/add')) return 2;
   if (pathname.startsWith('/settings')) return 3;
-  if (pathname.startsWith('/profile')) return 4;
+  if (pathname.startsWith('/profile') || pathname.startsWith('/plans')) return 4; // Plans are reached from Profile.
   return 1;
 }
 

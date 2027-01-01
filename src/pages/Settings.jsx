@@ -2,8 +2,8 @@ import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, CodeInput, Field, Sheet, Switch, useToast } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
-import { api, post } from '../lib/api.js';
-import { useTitle } from '../lib/hooks.js';
+import { api, post, put, remove } from '../lib/api.js';
+import { useLoad, useTitle } from '../lib/hooks.js';
 
 const DAY_CHOICES = [90, 60, 30, 15, 7];
 const MAX_REMINDERS = 3;
@@ -58,7 +58,123 @@ function useCountdown() {
   return [wait, setWait];
 }
 
+/** More addresses for the same reminders. Each person passes on a code first. */
+function ExtraEmails({ limit, extra, onChange }) {
+  const toast = useToast();
+  const [email, setEmail] = useState('');
+  const [sentTo, setSentTo] = useState('');
+  const [code, setCode] = useState('');
+  const [wait, setWait] = useCountdown();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const run = async (name, work) => {
+    setBusy(name);
+    setError('');
+    try {
+      await work();
+    } catch (failure) {
+      if (failure.retryAfterSeconds) setWait(failure.retryAfterSeconds);
+      if (name === 'add') setCode('');
+      setError(failure.message);
+    }
+    setBusy('');
+  };
+  const send = (event) => {
+    event?.preventDefault();
+    run('send', async () => {
+      const data = await post('/account/reminder-emails/send-otp', { email: sentTo || email });
+      setSentTo(data.email);
+      setCode('');
+      setWait(data.retryAfterSeconds);
+      toast(`Code sent to ${data.email}`);
+    });
+  };
+  const add = (event) => {
+    event.preventDefault();
+    run('add', async () => {
+      const data = await post('/account/reminder-emails', { code });
+      onChange(data.emails);
+      setSentTo('');
+      setEmail('');
+      setCode('');
+      setWait(0);
+      toast('Email added');
+    });
+  };
+  const drop = (address) => run(address, async () => onChange((await remove('/account/reminder-emails', { email: address })).emails));
+  const room = limit - 1 - extra.length;
+  return (
+    <div className="stack">
+      <div>
+        <h3>More reminder emails</h3>
+        <p className="muted small">{limit > 1 ? `Your plan sends reminders to ${limit} addresses, counting your own.` : 'Your plan no longer includes more addresses, so these get no reminders.'}</p>
+      </div>
+      {extra.length > 0 && (
+        <ul className="mail-list">
+          {extra.map((address, i) => (
+            <li key={address}>
+              <span>{address}{limit > 1 && i >= limit - 1 && <span className="muted small"> (over your plan’s limit, not used)</span>}</span>
+              <button type="button" className="icon-btn" aria-label={`Remove ${address}`} disabled={Boolean(busy)} onClick={() => drop(address)}><X size={18} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {sentTo ? (
+        <form className="stack" onSubmit={add}>
+          <p className="small">Ask <strong>{sentTo}</strong> for the 6-digit code they just got.</p>
+          <CodeInput value={code} error={error} onChange={(value) => { setCode(value); setError(''); }} />
+          <div className="row wrap">
+            <Button type="submit" busy={busy === 'add'} disabled={!/^\d{6}$/.test(code) || Boolean(busy)}>Add email</Button>
+            <Button variant="quiet" busy={busy === 'send'} disabled={wait > 0 || Boolean(busy)} onClick={() => send()}>{wait > 0 ? `Send again in ${wait}s` : 'Send again'}</Button>
+            <Button variant="quiet" disabled={Boolean(busy)} onClick={() => { setSentTo(''); setCode(''); setError(''); }}>Cancel</Button>
+          </div>
+        </form>
+      ) : room > 0 ? (
+        <form className="coupon-row" onSubmit={send}>
+          <Field label="Email to add" type="email" required autoComplete="off" value={email} error={error} onChange={(value) => { setEmail(value); setError(''); }} />
+          <Button type="submit" variant="plain" busy={busy === 'send'} disabled={!email.trim() || wait > 0 || Boolean(busy)}>{wait > 0 ? `Wait ${wait}s` : 'Send code'}</Button>
+        </form>
+      ) : error && <p className="error-text" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+/** Shown only to people whose plan has it. */
+function WhatsApp({ ready, on, number, onChange }) {
+  const { user } = useAccount();
+  const toast = useToast();
+  const [typed, setTyped] = useState(number ? `+${number}` : user.phone);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async (next) => {
+    setBusy(true);
+    setError('');
+    try {
+      const data = await put('/account/whatsapp', { on: next, number: next ? typed : number });
+      onChange(data);
+      if (data.number) setTyped(`+${data.number}`);
+      toast(next ? 'WhatsApp reminders are on' : 'WhatsApp reminders are off');
+    } catch (failure) {
+      setError(failure.message);
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="stack">
+      <Switch label="On WhatsApp" help={on ? `+${number}` : ready ? 'Included in your plan' : 'Included in your plan, but not available right now'} checked={on} disabled={busy || (!ready && !on)} onChange={save} />
+      {ready && (
+        <form className="coupon-row" onSubmit={(event) => { event.preventDefault(); save(true); }}>
+          <Field label="WhatsApp number" type="tel" autoComplete="tel" maxLength={20} value={typed} error={error} help="Use your own number. Reminders are sent here." onChange={(value) => { setTyped(value); setError(''); }} />
+          {on && <Button type="submit" variant="plain" busy={busy} disabled={typed === `+${number}`}>Save</Button>}
+        </form>
+      )}
+      {!ready && error && <p className="error-text" role="alert">{error}</p>}
+    </div>
+  );
+}
+
 function ReminderSettings() {
+  const { data: access, setData: setAccess } = useLoad(() => api('/plans/access'));
   const [user, update] = useReminders();
   const toast = useToast();
   const { daysBefore, email } = user.reminders;
@@ -130,8 +246,9 @@ function ReminderSettings() {
       <div className="setting-list">
         <Switch label="In the app" help="Always on" checked disabled onChange={() => {}} />
         <Switch label="By email" help={user.emailVerified ? user.email : `${user.email}, not confirmed yet`} checked={email} onChange={(value) => update({ email: value })} />
-        <Switch label="On WhatsApp" help="Coming later" checked={false} disabled onChange={() => {}} />
+        {access?.whatsapp.allowed && <WhatsApp {...access.whatsapp} onChange={(next) => setAccess((current) => ({ ...current, whatsapp: { ...current.whatsapp, ...next } }))} />}
       </div>
+      {access && (access.emails.limit > 1 || access.emails.extra.length > 0) && <ExtraEmails {...access.emails} onChange={(extra) => setAccess((current) => ({ ...current, emails: { ...current.emails, extra } }))} />}
     </section>
   );
 }

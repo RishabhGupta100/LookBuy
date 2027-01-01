@@ -7,7 +7,7 @@ import { useLoad, useTitle } from '../lib/hooks.js';
 import { useAdmin } from './shared.jsx';
 
 function state(item) {
-  if (item.optional && !(item.hasSecret && item.enabled)) return ['safe', 'DawaLok agent is reading photos'];
+  if (item.id === 'gemini' && !(item.hasSecret && item.enabled)) return ['safe', 'DawaLok agent is reading photos'];
   if (item.planned) return ['', item.hasSecret ? 'Saved for later' : 'Coming later'];
   if (!item.hasSecret) return ['watch', 'Not connected'];
   if (!item.enabled) return ['', 'Turned off'];
@@ -196,7 +196,7 @@ export default function Integrations() {
     setRunning(true);
     try {
       const { summary } = await post('/admin/reminders/run');
-      toast(`Checked ${summary.users} users: ${summary.notifications} new reminders, ${summary.emails} emails sent`);
+      toast(`Checked ${summary.users} users: ${summary.notifications} new reminders, ${summary.emails} emails and ${summary.whatsapp} WhatsApp messages sent`);
     } catch (failure) {
       toast(failure.message, 'bad');
     }
@@ -217,7 +217,7 @@ export default function Integrations() {
       ))}
       {editable && (
         <section className="panel row wrap between">
-          <div><h2>Daily reminders</h2><p className="muted">These run every morning by themselves. Running them now never sends the same reminder twice.</p></div>
+          <div><h2>Daily reminders</h2><p className="muted">Reminders are found at midnight and sent in the morning by themselves, by email and WhatsApp. Run now sends everything waiting at once, and never sends the same reminder twice.</p></div>
           <Button variant="plain" busy={running} onClick={runNow}>Run now</Button>
         </section>
       )}

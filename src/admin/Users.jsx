@@ -1,12 +1,65 @@
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Field, LoadError, Sheet, useToast } from '../components/ui.jsx';
-import { api, patch, remove } from '../lib/api.js';
+import { api, patch, put, remove } from '../lib/api.js';
 import { dateTime, timeAgo } from '../lib/dates.js';
 import { useLoad, useTitle } from '../lib/hooks.js';
+import { MONTHS, monthsText, planDate, rupees } from '../lib/plans.js';
 import { Pager, Status, useAdmin } from './shared.jsx';
 
 const TYPES = { clinic: 'Clinic', pharmacy: 'Pharmacy', nursing_home: 'Nursing home', lab: 'Lab', home: 'Home', other: 'Other' };
+
+const planText = (plan) => (plan ? `${plan.name}, ${plan.current ? 'until' : 'ended'} ${planDate(plan.endsAt)}` : 'No plan');
+
+function ChangePlan({ user, busy, onSave, onCancel }) {
+  const { data, error, reload } = useLoad(() => api('/admin/plans'));
+  const [plan, setPlan] = useState(user.plan?.id ?? '');
+  const [length, setLength] = useState('1');
+  const [endsOn, setEndsOn] = useState('');
+  if (error) return <LoadError error={error} onRetry={reload} />;
+  if (!data) return <div className="skeleton" style={{ height: 180 }} aria-busy="true" />;
+  const known = data.plans.some(({ id }) => id === plan) ? plan : '';
+  const custom = length === 'date';
+  const submit = (event) => {
+    event.preventDefault();
+    onSave(known ? { plan: known, ...(custom ? { endsOn } : { months: Number(length) }) } : { plan: null });
+  };
+  return (
+    <form className="stack" onSubmit={submit}>
+      <Field label="Plan" as="select" value={known} onChange={setPlan}>
+        <option value="">No plan</option>
+        {data.plans.map(({ id, name, active }) => <option key={id} value={id}>{name}{active ? '' : ' (off)'}</option>)}
+      </Field>
+      {known && (
+        <Field label="Lasts, starting today" as="select" value={length} onChange={setLength}>
+          {MONTHS.map((months) => <option key={months} value={months}>{monthsText(months)}</option>)}
+          <option value="date">Until a date I choose</option>
+        </Field>
+      )}
+      {known && custom && <Field label="Last day" type="date" required value={endsOn} onChange={setEndsOn} />}
+      <p className="muted small">{known ? 'This replaces the plan they have now. No payment is taken or returned.' : 'They lose their plan at once. Money is not returned. For a refund, use the Razorpay dashboard.'}</p>
+      <div className="row wrap"><Button type="submit" busy={busy} disabled={(!known && !user.plan) || (Boolean(known) && custom && !endsOn)}>Save plan</Button><Button variant="plain" onClick={onCancel}>Cancel</Button></div>
+    </form>
+  );
+}
+
+function Payments({ userId }) {
+  const { data } = useLoad(() => api(`/admin/users/${userId}/payments`), [userId]);
+  if (!data?.payments.length) return null;
+  return (
+    <div>
+      <h3>Payments</h3>
+      <ul className="payments">
+        {data.payments.map((payment) => (
+          <li key={payment.id}>
+            <span>{payment.planName}, {monthsText(payment.months)}<span className="muted small">{[dateTime(payment.at), payment.couponCode && `Coupon ${payment.couponCode}`, payment.razorpayPaymentId].filter(Boolean).join(' · ')}</span></span>
+            <strong>{rupees(payment.amount)}</strong>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 function UserSheet({ user, onClose, onSaved }) {
   const { can } = useAdmin();
@@ -33,6 +86,7 @@ function UserSheet({ user, onClose, onSaved }) {
     ['Email', `${user.email}${user.emailVerified ? '' : ' (not confirmed)'}`],
     ['Business', [user.businessName, TYPES[user.businessType]].filter(Boolean).join(', ')],
     ['Phone', user.phone || 'Not given'],
+    ['Plan', planText(user.plan)],
     ['In stock', `${user.medicines} medicines`],
     ['Scans', `${user.scansThisMonth} this month`],
     ['Reminders', `${user.reminders.daysBefore.join(', ')} days before${user.reminders.email ? ', by email' : ', in the app only'}`],
@@ -46,7 +100,10 @@ function UserSheet({ user, onClose, onSaved }) {
         <div className="stack">
           <Status status={user.status} />
           <dl className="facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="num">{value}</dd></div>)}</dl>
-          {confirming === 'suspend' ? (
+          <Payments userId={user.id} />
+          {confirming === 'plan' ? (
+            <ChangePlan user={user} busy={busy} onCancel={() => setConfirming('')} onSave={(body) => run(() => put(`/admin/users/${user.id}/plan`, body), 'Plan changed')} />
+          ) : confirming === 'suspend' ? (
             <div className="stack">
               <p>{user.name} is signed out at once, cannot sign in, and gets no reminders until reactivated. Their data is kept.</p>
               <div className="row wrap"><Button variant="danger" busy={busy} onClick={() => setStatus('suspended')}>Suspend user</Button><Button variant="plain" onClick={() => setConfirming('')}>Cancel</Button></div>
@@ -59,7 +116,8 @@ function UserSheet({ user, onClose, onSaved }) {
             </form>
           ) : (
             <div className="row wrap">
-              {can('users.manage') && (suspended ? <Button busy={busy} onClick={() => setStatus('active')}>Reactivate user</Button> : <Button variant="plain" onClick={() => setConfirming('suspend')}>Suspend user</Button>)}
+              {can('users.manage') && <Button onClick={() => setConfirming('plan')}>Change plan</Button>}
+              {can('users.manage') && (suspended ? <Button variant="plain" busy={busy} onClick={() => setStatus('active')}>Reactivate user</Button> : <Button variant="plain" onClick={() => setConfirming('suspend')}>Suspend user</Button>)}
               {can('users.delete') && <Button variant="quiet" onClick={() => setConfirming('delete')}>Delete user</Button>}
             </div>
           )}
@@ -95,12 +153,13 @@ export default function Users() {
         <>
           <div className="panel table-wrap" aria-busy={loading}>
             <table className="table">
-              <thead><tr><th>User</th><th>Business</th><th className="right">In stock</th><th className="right">Scans this month</th><th>Last active</th><th>Status</th></tr></thead>
+              <thead><tr><th>User</th><th>Business</th><th>Plan</th><th className="right">In stock</th><th className="right">Scans this month</th><th>Last active</th><th>Status</th></tr></thead>
               <tbody>
                 {data.users.map((user) => (
                   <tr key={user.id}>
                     <td data-label="User"><button type="button" className="cell-link" onClick={() => setOpened(user)}>{user.name}</button><span className="muted small">{user.email}</span></td>
                     <td data-label="Business">{user.businessName || <span className="muted">Not given</span>}</td>
+                    <td data-label="Plan">{user.plan?.current ? user.plan.name : <span className="muted">{user.plan ? 'Ended' : 'None'}</span>}</td>
                     <td data-label="In stock" className="right num">{user.medicines}</td>
                     <td data-label="Scans this month" className="right num">{user.scansThisMonth}</td>
                     <td data-label="Last active">{timeAgo(user.lastSeenAt)}</td>

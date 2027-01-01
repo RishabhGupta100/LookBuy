@@ -1,4 +1,4 @@
-import { Bell, LayoutGrid, Plus, Search, Settings as SettingsIcon, User } from 'lucide-react';
+import { Bell, CreditCard, LayoutGrid, Plus, Search, Settings as SettingsIcon, User } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import BottomNav from '../components/BottomNav.jsx';
@@ -14,6 +14,7 @@ const PAGE_META = [
   ['/reminders', 'Reminders', Bell],
   ['/settings', 'Settings', SettingsIcon],
   ['/profile', 'Profile', User],
+  ['/plans', 'Plans', CreditCard],
   ['/find', 'Find medicine', Search],
 ];
 

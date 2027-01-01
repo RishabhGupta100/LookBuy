@@ -196,3 +196,31 @@ button.med-card:active { background: #f8fcfb; }
   .placed { grid-template-columns: auto minmax(0, 1fr); }
   .placed .btn { grid-column: 1 / -1; }
 }
+
+/* Plans: the admin's list and the user's page */
+.plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 24px; }
+.plan-card { display: flex; flex-direction: column; gap: 16px; min-width: 0; overflow-wrap: anywhere; }
+.plan-card .plan-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.plan-card h2 + p { margin-top: 4px; }
+.plan-prices > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.plan-prices dd { text-align: right; }
+.plan-prices strong { font-size: 18px; }
+.plan-prices dd > span.muted { display: block; }
+.plan-features { display: grid; gap: 8px; }
+.plan-features li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; }
+.plan-features svg { margin-top: 3px; color: var(--brand); }
+.plan-card > .btn { margin-top: auto; }
+.payments li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.payments li > span > .small { display: block; overflow-wrap: anywhere; }
+.plan-now { margin-bottom: 24px; }
+.plan-length { margin-bottom: 24px; }
+.plan-price strong { display: block; font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; }
+.plan-card.mine { border-color: var(--brand); }
+.plan-history { margin-top: 40px; }
+.coupon-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.coupon-row .btn { min-height: 56px; }
+.bill > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }
+.bill > .total { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 20px; font-weight: 700; }
+.bill dd { text-align: right; }
+.shelf-room { margin-top: 16px; }
+.mail-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

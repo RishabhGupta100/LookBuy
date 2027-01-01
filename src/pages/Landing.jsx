@@ -24,11 +24,17 @@ const EXAMPLES = [
 ];
 const REMINDER_DAYS = [90, 60, 30, 15, 7];
 const EXAMPLE_EXPIRY = 120;
+const FIND_EXAMPLE = [
+  { store: 'City Medical Store', area: 'Main Market', km: 0.8, mrp: 34, inStock: true },
+  { store: 'Health Plus Pharmacy', area: 'Station Road', km: 1.6, mrp: 30, inStock: true },
+  { store: 'Family Chemist', area: 'Civil Lines', km: 2.9, mrp: 32, inStock: true },
+  { store: 'Corner Pharmacy', area: 'Old Bazaar', km: 0.5, mrp: 31, inStock: false },
+];
 
 const STEPS = [
   [Camera, 'Photograph the pack', 'A strip, box or vial, up to 3 photos. Add the back if the dates are there.'],
   [Hash, 'Add how many you have', 'The name, batch and dates are read and saved for you. Add the quantity and, if you like, where it is kept.'],
-  [BellRing, 'Get reminded in time', 'In the app and by email, 7 days before expiry unless you choose otherwise.'],
+  [BellRing, 'Get reminded in time', 'In the app, and by email at 9 in the morning, 7 days before expiry unless you choose otherwise.'],
 ];
 const PLACES = [
   ['Clinics and dental practices', 'Vaccines, anaesthetics and fillers cost a lot and are easy to forget at the back of a fridge. See which vial to use first.'],
@@ -47,8 +53,8 @@ const QUESTIONS = [
   ['What if a photo cannot be read?', 'You can take another one, or type the details from the pack yourself. The reminders work the same way.'],
   ['Can one medicine have its own reminder?', 'Yes. Set a different number of days when you add or edit it. Everything else keeps your usual setting.'],
   ['What happens when I use some of it?', 'Open the medicine and enter how much you used. The quantity goes down, and reminders stop when it is finished.'],
-  ['Can I get reminders on WhatsApp?', 'Not yet. Reminders come in the app and by email today. WhatsApp is planned for later.'],
-  ['Can other people see my stock?', 'Only if you want them to. On the Profile page, a medical store can turn on public visibility. People searching for a medicine then see the store, the price and whether it is in stock. It is off until you turn it on.'],
+  ['Can I get reminders on WhatsApp?', 'On plans that include it. Reminders in the app and by email need no plan.'],
+  ['Can other people see my stock?', 'Only if you want them to. Your stock stays private until you save a full store address on the Profile page. That turns on public visibility, and people searching for a medicine see the store, the price and whether it is in stock. You can turn it off there any time.'],
   ['Do I need to install an app?', 'No. DawaLok runs in the browser on your phone or computer.'],
 ];
 
@@ -199,26 +205,57 @@ function UnclearDate({ expires }) {
   );
 }
 
-function FindBand() {
+function FindSection({ user }) {
   const navigate = useNavigate();
   const [name, setName] = useState('');
+  const [sort, setSort] = useState('km');
+  const list = useReflow(sort);
+  const stores = [...FIND_EXAMPLE].sort((a, b) => b.inStock - a.inStock || a[sort] - b[sort]);
   const submit = (event) => {
     event.preventDefault();
     navigate(name.trim() ? `/find?q=${encodeURIComponent(name.trim())}` : '/find');
   };
   return (
-    <section className="find-band" aria-labelledby="find">
-      <div>
-        <h2 id="find">Looking for a medicine?</h2>
-        <p className="muted">See which medical stores near you have it in stock.</p>
+    <section className="split find-section" aria-labelledby="find">
+      <div className="split-text">
+        <h2 id="find">Find a medicine at a store near you</h2>
+        <p className="muted">Search by brand or ingredient, add your area or pincode, and see which medical stores have it, at what MRP and how far away. You do not need an account.</p>
+        <form role="search" onSubmit={submit}>
+          <div className="search">
+            <Search size={20} aria-hidden="true" />
+            <input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} placeholder="Medicine name" aria-label="Medicine name" autoComplete="off" enterKeyHint="search" />
+          </div>
+          <button type="submit" className="btn btn-primary">Search</button>
+        </form>
+        <p className="muted small">Run a medical store? <Link to={user ? '/profile' : '/register'}>Let people find your store</Link>.</p>
       </div>
-      <form role="search" onSubmit={submit}>
-        <div className="search">
-          <Search size={20} aria-hidden="true" />
-          <input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} placeholder="Medicine name" aria-label="Medicine name" autoComplete="off" enterKeyHint="search" />
+      <div className="panel find-example">
+        <div className="find-example-head">
+          <div>
+            <h3>Paracetamol 650</h3>
+            <p className="muted small">Example results</p>
+          </div>
+          <div className="chips" role="group" aria-label="Sort the example results">
+            {[['km', 'Nearest'], ['mrp', 'Lowest MRP']].map(([id, label]) => (
+              <button key={id} type="button" className="chip" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>
+            ))}
+          </div>
         </div>
-        <button type="submit" className="btn btn-primary">Search</button>
-      </form>
+        <ul ref={list}>
+          {stores.map(({ store, area, km, mrp, inStock }) => (
+            <li key={store} data-flip={store}>
+              <div>
+                <strong>{store}</strong>
+                <span className="muted small">{area}, {km} km</span>
+              </div>
+              <div>
+                {inStock && <span className="num"><span className="muted small">MRP</span> <strong>₹{mrp}</strong></span>}
+                <span className={`tag ${inStock ? 'safe' : ''}`}>{inStock ? 'In stock' : 'Out of stock'}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
@@ -269,7 +306,7 @@ export default function Landing() {
           <a className="scroll-cue" href="#find" aria-label="Scroll down"><ArrowDown size={20} strokeWidth={1.8} aria-hidden="true" /></a>
         </section>
         <div className="landing-wrap">
-          <FindBand />
+          <FindSection user={user} />
           <section className="steps" aria-labelledby="how">
             <h2 id="how">From pack to reminder in three steps</h2>
             <ol>

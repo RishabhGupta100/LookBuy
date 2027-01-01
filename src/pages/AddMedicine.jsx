@@ -1,6 +1,6 @@
-import { Camera, ImagePlus, ScanLine, X } from 'lucide-react';
+import { Archive, Camera, ImagePlus, ScanLine, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useOutletContext } from 'react-router';
+import { Link, useNavigate, useOutletContext } from 'react-router';
 import CameraView, { canUseCamera } from '../components/CameraView.jsx';
 import MedicineForm, { unitFor } from '../components/MedicineForm.jsx';
 import SavedMedicine from '../components/SavedMedicine.jsx';
@@ -9,7 +9,7 @@ import { useAccount } from '../lib/account.jsx';
 import { download, getProgress } from '../agent/download.js';
 import { prepare, readPhoto, releaseWorker } from '../agent/reader.js';
 import { api, post } from '../lib/api.js';
-import { useTitle } from '../lib/hooks.js';
+import { useLoad, useTitle } from '../lib/hooks.js';
 import { shrinkPhoto } from '../lib/photos.js';
 
 const MAX_PHOTOS = 3;
@@ -48,6 +48,8 @@ export default function AddMedicine() {
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
   const [round, setRound] = useState(0);
+  // Asked again after each medicine, since that one may have taken the last place.
+  const { data: access } = useLoad(() => api('/plans/access'), [round]);
   const camera = useRef(null);
   const files = useRef(null);
   const request = useRef(null);
@@ -226,6 +228,19 @@ export default function AddMedicine() {
             onDone={(action) => { refreshInbox(); if (action === 'another') reset(); else navigate('/shelf'); }}
             onRemoved={() => { refreshInbox(); reset(); }}
           />
+        </div>
+      </main>
+    );
+  }
+
+  if (access && access.shelf.used >= access.shelf.limit && !photos.length) {
+    return (
+      <main className="page narrow">
+        <div className="empty panel">
+          <Archive size={32} strokeWidth={1.6} aria-hidden="true" />
+          <h1>Your shelf is full</h1>
+          <p>It has room for {access.shelf.limit} medicine{access.shelf.limit === 1 ? '' : 's'}. Finish or delete one you no longer have, or choose a bigger plan.</p>
+          <div className="row wrap" style={{ justifyContent: 'center' }}><Link className="btn btn-primary" to="/plans">See plans</Link><Link className="btn btn-plain" to="/shelf">Open my shelf</Link></div>
         </div>
       </main>
     );

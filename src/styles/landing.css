@@ -166,10 +166,18 @@ main h2[id] { scroll-margin-top: 104px; }
 }
 
 /* Medicine search on the front page */
-.find-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; padding: 48px 0; border-bottom: 1px solid var(--line); }
-.find-band h2 { font-size: clamp(24px, 2.6vw, 30px); letter-spacing: -0.025em; }
-.find-band p { margin-top: 4px; }
-.find-band form { flex: 1 1 380px; max-width: 560px; display: flex; gap: 8px; }
-.find-band .search input { height: 54px; padding-left: 44px; border-radius: var(--radius); font-size: 17px; }
-.find-band .search svg { left: 14px; top: 17px; color: var(--brand); }
-.find-band .btn { min-height: 54px; }
+.find-section { padding-top: 96px; padding-bottom: 96px; border-bottom: 1px solid var(--line); }
+.find-section form { display: flex; gap: 8px; margin-top: 8px; }
+.find-section .search { flex: 1; min-width: 0; }
+.find-section .search input { height: 54px; padding-left: 44px; border-radius: var(--radius); font-size: 17px; }
+.find-section .search svg { left: 14px; top: 17px; color: var(--brand); }
+.find-section form .btn { min-height: 54px; }
+.find-example { box-shadow: var(--shadow); }
+.find-example-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 12px; }
+.find-example h3 { font-size: 19px; }
+.find-example .chips { margin: 0; }
+.find-example li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; padding: 12px 0; border-top: 1px solid var(--line); background: var(--surface); }
+.find-example li > div:first-child { display: grid; min-width: 0; }
+.find-example li > div:last-child { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 4px 16px; text-align: right; }
+@media (max-width: 720px) { .find-section { padding-top: 64px; padding-bottom: 64px; } }
+@media (max-width: 480px) { .find-example li > div:last-child { flex-direction: column; align-items: flex-end; } }

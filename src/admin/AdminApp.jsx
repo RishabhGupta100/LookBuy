@@ -9,6 +9,7 @@ import { AuthShell, useForm } from '../pages/Auth.jsx';
 import AuditLog from './AuditLog.jsx';
 import Integrations from './Integrations.jsx';
 import Overview from './Overview.jsx';
+import Plans from './Plans.jsx';
 import Team from './Team.jsx';
 import { AdminContext } from './shared.jsx';
 import Users from './Users.jsx';
@@ -16,6 +17,7 @@ import Users from './Users.jsx';
 const SECTIONS = [
   { path: '', label: 'Overview', permission: 'overview.read', page: Overview },
   { path: 'users', label: 'Users', permission: 'users.read', page: Users },
+  { path: 'plans', label: 'Plans', permission: 'plans.manage', page: Plans },
   { path: 'integrations', label: 'Integrations', permission: 'integrations.read', page: Integrations },
   { path: 'team', label: 'Team', permission: 'team.manage', page: Team },
   { path: 'audit', label: 'Audit log', permission: 'audit.read', page: AuditLog },

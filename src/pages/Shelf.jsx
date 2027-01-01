@@ -4,6 +4,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router';
 import Blister from '../components/Blister.jsx';
 import MedicineCard from '../components/MedicineCard.jsx';
 import MedicineSheet from '../components/MedicineSheet.jsx';
+import ShelfRoom from '../components/ShelfRoom.jsx';
 import { Button, LoadError, Tabs } from '../components/ui.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { api, imageUrl } from '../lib/api.js';
@@ -16,6 +17,7 @@ export default function Shelf() {
   const { refreshInbox } = useOutletContext();
   const [params, setParams] = useSearchParams();
   const { data, error, loading, reload, setData } = useLoad(() => api('/medicines'));
+  const { data: access } = useLoad(() => api('/plans/access'));
   const [filter, setFilter] = useState('all');
   const [month, setMonth] = useState(null);
   const [search, setSearch] = useState('');
@@ -74,6 +76,7 @@ export default function Shelf() {
       <section aria-labelledby="next-months">
         <h2 id="next-months" className="section-title">Expiring in the next 12 months</h2>
         <Blister today={data.today} medicines={active} selected={month} onSelect={(value) => { setMonth(value); setFilter('all'); }} />
+        {access && <ShelfRoom used={active.length} limit={access.shelf.limit} />}
       </section>
 
       <div className="shelf-tools">
