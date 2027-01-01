@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { packDate } from '../lib/dates.js';
 import { exampleScan } from './ScanDemo.jsx';
 import '../styles/auth.css';
-
+ 
 /* Every pack is drawn standing on y = 0 with its middle at x = 0, so a shelf only has to place it. */
 const Shade = ({ x, y, w, h, rx = 0 }) => <rect x={x} y={y} width={w} height={h} rx={rx} fill="#052e22" opacity="0.13" />;
 const Lines = ({ x, y, widths, color = '#9bb5ab' }) => widths.map((w, i) => <rect key={i} x={x} y={y + i * 11} width={w} height="4" rx="2" fill={color} />);
