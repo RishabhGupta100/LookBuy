@@ -151,6 +151,8 @@ main h2[id] { scroll-margin-top: 104px; }
   .hero-text p { font-size: 17px; margin: 16px 0 24px; }
   .hero-grid { padding-top: 36px; padding-bottom: 48px; }
   .steps, .who, .privacy { padding: 64px 0; }
+  .login-pill { min-height: 38px; padding: 0 12px; gap: 6px; font-size: 14px; }
+  .login-pill svg { width: 16px; height: 16px; }
   .shelf-demo, .split, .faq { padding-bottom: 56px; }
   .install-banner { margin-bottom: 64px; padding: 22px 18px; }
   .install-banner-btn { width: 100%; }

@@ -235,7 +235,11 @@ a { color: var(--brand); text-underline-offset: 3px; }
 
 @media (max-width: 720px) {
   .page { padding: 20px 16px 120px; }
-  .topbar-inner { padding: 0 16px; height: 60px; }
+  .topbar-inner { gap: 12px; padding: 0 12px; height: 60px; }
+  .topbar-end { gap: 8px; }
+  .topbar .logo { gap: 8px; font-size: 17px; }
+  .topbar .logo img { width: 30px; height: 30px; }
+  .install-btn, .find-link, .bell-btn { width: 38px; height: 38px; min-height: 38px; }
   h1 { font-size: 25px; }
   .panel { padding: 20px 16px; }
   .sheet { width: 100%; max-width: 100%; margin: auto 0 0; max-height: 90svh; border-radius: var(--radius-l) var(--radius-l) 0 0; padding-bottom: env(safe-area-inset-bottom); overflow-x: clip; }
