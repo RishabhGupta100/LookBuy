@@ -2,6 +2,7 @@ import { Bell, Plus, User } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useAccount } from '../lib/account.jsx';
 import { useCompactHeader } from '../lib/hooks.js';
+import InstallButton from './InstallButton.jsx';
 import { FindLink, Logo } from './ui.jsx';
 
 /** The header of the public pages. */
@@ -34,6 +35,7 @@ export default function SiteHeader() {
           </nav>
         )}
         <div className="topbar-end">
+          <InstallButton />
           <FindLink />
           {user === undefined ? null : user ? (
             <>

@@ -144,9 +144,11 @@ a { color: var(--brand); text-underline-offset: 3px; }
 .find-link { border-color: #bfe2d5; background: var(--brand-soft); color: var(--brand); }
 .find-link.active { border-color: var(--brand); }
 .find-link:hover { background: #d6efe5; border-color: var(--brand); color: var(--brand-deep); }
-@media (min-width: 721px) and (max-width: 1080px) { .find-link { width: 44px; padding: 0; } .find-link span { display: none; } }
+.install-btn { min-height: 42px; padding: 0 14px; border-color: var(--line); background: var(--surface); color: var(--ink); font-weight: 650; }
+.install-btn:hover { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-deep); }
+@media (max-width: 1080px) { .install-btn { width: 42px; padding: 0; } .install-btn span { display: none; } }
+@media (max-width: 1080px) { .find-link { width: 42px; min-height: 42px; padding: 0; } .find-link span { display: none; } }
 @media (min-width: 721px) and (max-width: 900px) { .topbar .header-title { display: none; } .user-app .topbar .topbar-inner { gap: 8px; } .topbar .tabs { gap: 0; margin-left: -12px; } }
-@media (max-width: 420px) { .find-link { width: 44px; padding: 0; } .find-link span { display: none; } }
 .topbar-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .bell-btn { width: 40px; height: 40px; background: var(--brand-soft); border: 1px solid #c3e4d7; color: var(--brand); box-shadow: 0 2px 8px rgb(4 120 87 / 10%); transition: background 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease), transform 0.25s var(--spring); }
 .bell-btn:hover { background: #d6efe5; border-color: var(--brand); color: var(--brand-deep); transform: translateY(-1px); }
