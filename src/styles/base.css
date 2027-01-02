@@ -158,7 +158,7 @@ a { color: var(--brand); text-underline-offset: 3px; }
 .profile-avatar.large { width: 56px; height: 56px; font-size: 19px; cursor: default; }
 .profile-avatar.large:hover { transform: none; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -0.03em; color: var(--ink); text-decoration: none; }
-.logo img { width: 32px; height: 32px; border-radius: 9px; box-shadow: 0 3px 10px rgb(4 120 87 / 22%); }
+.logo img { width: 34px; height: 34px; border-radius: 9px; background: #fff; object-fit: contain; padding: 2px; box-shadow: 0 3px 10px rgb(4 120 87 / 18%); }
 .logo-word { display: inline-flex; align-items: baseline; }
 .logo-accent { color: var(--brand); }
 .logo small { font-size: 12px; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 2px 7px; border-radius: 999px; letter-spacing: 0.01em; margin-left: 2px; }

@@ -4,7 +4,7 @@ import { Link, NavLink } from 'react-router';
 
 export const Logo = ({ to = '/', suffix }) => (
   <Link to={to} className="logo">
-    <img src="/icon.svg" alt="" />
+    <img src="/icon-192.png" alt="" />
     <span className="logo-word">Ping<span className="logo-accent">Pharma</span></span>
     {suffix && <small>{suffix}</small>}
   </Link>
